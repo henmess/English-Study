@@ -430,7 +430,7 @@ say(){if(Math.random()<.3){const s=pick(SENT),full=s[0].replace('___',s[1]);
 mean(){const w=pick(Math.random()<.2?PH:W);
  return{type:'speak',lang:'he',word:w,key:w.en+'#he',lab:w.en,say:w.en,p:`<h3>מה הפירוש בעברית? אמרו אותו בקול</h3><div class="pic">❓</div><div class="big en">${esc(w.en)}</div>${sayBtn(w.en,1)}`,show:`${w.e} ${en(w.en)} = ${esc(w.he)} ${heBtn(w.he)}`}},
 talk(){const q=pick(QA),m=modelAns(q);
- return{type:'speak',key:q.q,say:q.q,talk:1,model:m,p:`<h3>הקשיבו לשאלה וענו בקול באנגלית</h3><div class="sentence en">${esc(q.q)}</div>${sayBtn(q.q,1)}<div>${esc(q.he)}</div>`,show:`תשובה לדוגמה: ${en(m)} ${sayBtn(m,1)}`}}};
+ return{type:'speak',key:q.q,say:q.q,talk:1,g:q.g,model:m,p:`<h3>הקשיבו לשאלה וענו בקול באנגלית</h3><div class="sentence en">${esc(q.q)}</div>${sayBtn(q.q,1)}<div>${esc(q.he)}</div>`,show:`תשובה לדוגמה: ${en(m)} ${sayBtn(m,1)}`}}};
 const EXAM=['listen','listen','phon','phon','spell','spell','sent','sent','qa','qa','pic','pic','people','people','en'];
 function modelAns(q){const v=q.f&&st.me[q.f];if(!v)return q.a;
  if(q.f==='family')return /^no/i.test(v)?"No, I don't.":`Yes, I do. I have ${v}.`;
@@ -452,7 +452,7 @@ function nextQ(){if(Q.i>=Q.n)return results();
 function area(q){
  if(q.type==='type')return`<form class="typer" id="tform" autocomplete="off"><input id="ans" autocapitalize="off" spellcheck="false" aria-label="התשובה שלכם"><button class="main-btn" style="margin:0">בדיקה</button></form>
  <div class="row"><button type="button" class="alt-btn" data-hint>💡 רמז</button></div>`;
- if(q.type==='speak')return`<div class="row">${micAvail()?`<button class="mic" id="mic">🎤 לחצו ודברו</button>`:''}<button class="alt-btn" data-model>🔊 איך אומרים?</button></div>
+ if(q.type==='speak')return`${q.lang==='he'||q.talk?`<form class="typer" id="sform" autocomplete="off"><input id="sans" style="${q.lang==='he'?'direction:rtl;':''}font-size:20px" placeholder="${q.lang==='he'?'או הקלידו את הפירוש בעברית':'או הקלידו את התשובה באנגלית'}" aria-label="התשובה"><button class="main-btn" style="margin:0">בדיקה</button></form>`:''}<div class="row">${micAvail()?`<button class="mic" id="mic">🎤 לחצו ודברו</button>`:''}<button class="alt-btn" data-model>🔊 איך אומרים?</button></div>
  <div class="row" id="heard"></div><div class="row"><button class="alt-btn" data-self="1">👍 ${q.talk?'עניתי':q.lang==='he'?'אמרתי נכון':'קראתי נכון'}</button><button class="alt-btn" data-self="0">🔁 עוד לא, צריך תרגול</button></div>
  ${micAvail()?'':'<p class="note">אמרו בקול, ואז סמנו בעצמכם (או שמבוגר יבדוק).</p>'+noMicNote()}`;
  return`<div class="opts ${q.cls||''}">${q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o.h}</button>`).join('')}</div>${q.opts.some(o=>o.r)?`<div class="row"><button class="alt-btn" data-say="${esc(q.opts.map(o=>o.r).join('. ')+'.')}">🔊 הקשיבו לתשובות</button></div>`:''}${micAvail()&&q.opts.some(o=>o.lbl)?`<div class="row"><button class="mic" id="mic">🎤 או ענו בקול</button></div><div class="row" id="heard"></div>`:''}`}
@@ -461,10 +461,10 @@ const noMicNote=()=>IN_FRAME&&!D?`<p class="note">🎤 בתוך Claude אין כ
 const SUB=()=>Q.plan?Q.plan[Q.i]:Q.mode;
 const logIt=(e)=>{try{st.log.push({t:Date.now(),...e});if(st.log.length>3000)st.log=st.log.slice(-3000)}catch(x){}};
 function finish(ok,msg){cur.done=true;
- logIt({m:SUB(),x:Q.mode==='exam'?1:0,k:cur.lab||cur.key,ok:ok?1:0,a:cur.said||cur.typed||cur.pick||'',v:cur.voice?1:0,sm:cur.selfm?1:0,pk:cur.peek?1:0});
- const pts=ok&&!cur.peek?(cur.voice?2:1):0;if(ok){Q.ok++;Q.pts+=pts;if(st.miss[cur.key])st.miss[cur.key]--;yay()}else{st.miss[cur.key]=(st.miss[cur.key]||0)+1;nope()}
+ logIt({m:SUB(),x:Q.mode==='exam'?1:0,k:cur.lab||cur.key,ok:ok?1:0,a:cur.said||cur.typed||cur.pick||'',v:cur.voice?1:0,ty:cur.typedOk?1:0,sm:cur.selfm?1:0,pk:cur.peek?1:0});
+ const pts=ok&&!cur.peek?(cur.voice||cur.typedOk?2:1):0;if(ok){Q.ok++;Q.pts+=pts;if(st.miss[cur.key])st.miss[cur.key]--;yay()}else{st.miss[cur.key]=(st.miss[cur.key]||0)+1;nope()}
  save();const fb=document.getElementById('fb');fb.className='fb '+(ok?'ok':'no');
- fb.innerHTML=`<div style="font-size:24px;font-weight:800">${ok?'⭐ '+pick(PRAISE):'לא נורא! 💪'}</div>${ok?(cur.peek?`<div class="pts">הפירוש נחשף לפני התשובה – הפעם בלי נקודות</div>`:`<div class="pts">+${pts} נקודות${cur.voice?' (בונוס על תשובה בקול 🎤)':''}</div>`):''}${msg||''}<div>${cur.show?(ok?'':'התשובה הנכונה: ')+cur.show:''}</div>
+ fb.innerHTML=`<div style="font-size:24px;font-weight:800">${ok?'⭐ '+pick(PRAISE):'לא נורא! 💪'}</div>${ok?(cur.peek?`<div class="pts">הפירוש נחשף לפני התשובה – הפעם בלי נקודות</div>`:`<div class="pts">+${pts} נקודות${cur.voice?' (בונוס על תשובה בקול 🎤)':cur.typedOk?' (על תשובה שהוקלדה ⌨️)':''}</div>`):''}${msg||''}<div>${cur.show?(ok?'':'התשובה הנכונה: ')+cur.show:''}</div>
  <button class="main-btn" id="next">${Q.i+1>=Q.n?'לתוצאות 🏁':'הבא ←'}</button>`;
  if(ok&&pts)award(pts,fb);Q.i++;{let sp=cur.after||'';if(ok&&(cur.voice||cur.type==='speak')){sayOK(sp);sp=''}else if(!ok&&cur.type==='speak'){if(cur.lang==='he'){sayHe(cur.word.he);sp=''}else sp=cur.target||cur.model||''}if(sp)say(sp)}document.getElementById('next').focus({preventScroll:true});
  fb.scrollIntoView({behavior:'smooth',block:'nearest'})}
@@ -488,7 +488,7 @@ function heard(text,reason){const m=document.getElementById('mic');if(m){m.class
   cur.said=shown;cur.voice=1;h.innerHTML=`<span>שמעתי: ${en(shown)}</span>`;return choose(best)}
  if(!text){h.innerHTML=`<span>${micErr(reason)} אפשר גם לסמן בעצמכם.</span>`;return}
  const said=norm(text),shown=esc(text.split(' | ')[0]),ex=x=>cur.lang==='he'?`<b>${x}</b>`:`<span class="en">${x}</span>`;cur.said=text.split(' | ')[0];
- const ok=cur.lang==='he'?text.split(' | ').some(x=>heMatch(cur.word,x)):cur.talk?said.split(' ').length>=2:sayOk(cur.target,text);
+ const ok=cur.lang==='he'?text.split(' | ').some(x=>heMatch(cur.word,x)):cur.talk?talkOk(text):sayOk(cur.target,text);
  if(ok){cur.voice=1;return finish(true,`<div>שמעתי: ${ex(shown)}</div>`)}
  cur.tries++;h.innerHTML=`<span>שמעתי: ${ex(shown)} – נסו שוב! 🔁</span>`}
 
@@ -508,11 +508,11 @@ let F={cat:'all',i:0,flip:false,list:[],got:new Set()};
 function flash(cat){if(cat)F.cat=cat;
  const all=[...W,...PH];F.list=F.cat==='all'?W:F.cat==='hard'?all.filter(w=>st.miss[w.en]>0):all.filter(w=>w.cat===F.cat);
  if(!F.list.length)F.list=W,F.cat='all';F.list=shuffle(F.list);F.i=0;F.flip=false;drawFlash()} // new random order every time
-function flashHeard(kind,btn,text,reason){const w=F.list[F.i];btn.classList.remove('live');btn.textContent=kind==='he'?'🎤 אומרים את הפירוש':'🎤 קוראים את המילה';
+function flashHeard(kind,btn,text,reason,typed){const w=F.list[F.i];if(btn&&!typed){btn.classList.remove('live');btn.textContent=kind==='he'?'🎤 אומרים את הפירוש':'🎤 קוראים את המילה'}
  const h=document.getElementById('fheard');if(!h)return;if(!text){h.innerHTML=`<span>${micErr(reason)}</span>`;return}
  const first=text.split(' | ')[0];const ok=kind==='he'?text.split(' | ').some(x=>heMatch(w,x)):sayOk(w.en,text);
- logIt({m:kind==='he'?'mean':'say',k:w.en,ok:ok?1:0,a:first,v:1,pk:kind==='he'&&F.flip?1:0});const peek=kind==='he'&&F.flip,gk=kind+w.en,newPts=ok&&!peek&&!F.got.has(gk);if(ok){F.got.add(gk);yay();if(newPts)award(2,btn)}else nope();save();
- h.innerHTML=`<span class="fb ${ok?'ok':'no'}" style="display:inline-block">${ok?'⭐ תשובה נכונה! ':'כמעט… '}שמעתי: <b${kind==='he'?'':' class="en"'}>${esc(first)}</b>${ok?(newPts?' · +2 נקודות':peek?' · הפירוש כבר נחשף – בלי נקודות':' · (כבר קיבלתם נקודות על המילה הזו)'):' – נסו שוב 🔁'}</span>`;
+ logIt({m:kind==='he'?'mean':'say',k:w.en,ok:ok?1:0,a:first,v:typed?0:1,ty:typed?1:0,pk:kind==='he'&&F.flip?1:0});const peek=kind==='he'&&F.flip,gk=kind+w.en,newPts=ok&&!peek&&!F.got.has(gk);if(ok){F.got.add(gk);yay();if(newPts)award(2,btn)}else nope();save();
+ h.innerHTML=`<span class="fb ${ok?'ok':'no'}" style="display:inline-block">${ok?'⭐ תשובה נכונה! ':'כמעט… '}${typed?'כתבתם':'שמעתי'}: <b${kind==='he'?'':' class="en"'}>${esc(first)}</b>${ok?(newPts?' · +2 נקודות':peek?' · הפירוש כבר נחשף – בלי נקודות':' · (כבר קיבלתם נקודות על המילה הזו)'):' – נסו שוב 🔁'}</span>`;
  if(kind==='he'){F.flip=true;document.getElementById('fhe').innerHTML=`${esc(w.he)} ${heBtn(w.he)}`;if(ok)sayOK();else sayHe(w.he)}else if(ok)sayOK();else say(w.en)}
 function drawFlash(){const w=F.list[F.i];
  app.innerHTML=`<div class="bar"><button class="back" data-go="home">→ לתפריט</button><b>כרטיסיות מילים</b></div>
@@ -520,7 +520,8 @@ function drawFlash(){const w=F.list[F.i];
  <div class="flash"><div class="big en" style="margin-top:14px">${esc(w.en)}</div>${sayBtn(w.en)}
  ${w.s?`<div style="margin-top:6px">הצליל: <b class="en">${w.s}</b> (${SND[w.s]})</div>`:''}
  <div class="he" id="fhe">${F.flip?`${esc(w.he)} ${heBtn(w.he)}`:`<button class="tap" data-flip>👆 מה הפירוש?</button>`}</div>
- ${micAvail()?`<div class="row"><button class="mic" data-fmic="en">🎤 קוראים את המילה</button><button class="mic" data-fmic="he" style="background:var(--purple);box-shadow:0 4px 0 #4d1fae">🎤 אומרים את הפירוש</button></div><div class="row" id="fheard"></div>`:noMicNote()}
+ ${micAvail()?`<div class="row"><button class="mic" data-fmic="en">🎤 קוראים את המילה</button><button class="mic" data-fmic="he" style="background:var(--purple);box-shadow:0 4px 0 #4d1fae">🎤 אומרים את הפירוש</button></div><div class="row" id="fheard"></div>`:noMicNote()+'<div class="row" id="fheard"></div>'}
+ <form class="typer" id="fform" autocomplete="off"><input id="fans" style="direction:rtl;font-size:20px" placeholder="או הקלידו את הפירוש בעברית" aria-label="הפירוש בעברית"><button class="main-btn" style="margin:0">בדיקה</button></form>
  <div class="row"><button class="alt-btn" data-fl="-1">→ הקודם</button><b>${F.i+1} / ${F.list.length}</b><button class="main-btn" style="margin:0" data-fl="1">הבא ←</button></div>
  <div class="row"><button class="alt-btn" data-shuf>🔀 ערבוב</button></div></div>`}
 
@@ -588,7 +589,7 @@ function parent(){const S=stats();
  <h2 class="sec"><i style="background:var(--coral)"></i>מה כדאי לחזק</h2>
  ${S.hard.length?`<div class="hard">${S.hard.map(([k,n])=>`<span class="chip">${en(k)} <small>✗${n}</small> ${sayBtn(k,1)}</span>`).join('')}</div>`:'<p>אין טעויות בטווח הזה 👏</p>'}
  <h2 class="sec"><i style="background:var(--purple)"></i>כל התשובות האחרונות</h2>
- ${rows.length?`<div class="log">${rows.map(e=>`<div class="lrow ${e.ok?'g':'r'}"><span class="lt">${fmtT(e.t)}</span><span class="lm">${esc((MODS[e.m]||['',e.m])[1])}${e.x?' (מבחן)':''}</span><span class="lk">${en(e.k)}</span><span class="la">${e.ok?'✅':'❌'} ${e.a?(e.v?'🎤 אמר: ':e.m==='spell'||e.m==='hear'?'כתב: ':'בחר: ')+en(e.a):''}${e.sm?' <small>(סימן בעצמו)</small>':''}${e.pk?' <small>(הציץ בפירוש – בלי נקודות)</small>':''}</span></div>`).join('')}</div>`:'<p>עוד אין תשובות בטווח הזה.</p>'}
+ ${rows.length?`<div class="log">${rows.map(e=>`<div class="lrow ${e.ok?'g':'r'}"><span class="lt">${fmtT(e.t)}</span><span class="lm">${esc((MODS[e.m]||['',e.m])[1])}${e.x?' (מבחן)':''}</span><span class="lk">${en(e.k)}</span><span class="la">${e.ok?'✅':'❌'} ${e.a?(e.v?'🎤 אמר: ':e.ty||e.m==='spell'||e.m==='hear'?'כתב: ':'בחר: ')+en(e.a):''}${e.sm?' <small>(סימן בעצמו)</small>':''}${e.pk?' <small>(הציץ בפירוש – בלי נקודות)</small>':''}</span></div>`).join('')}</div>`:'<p>עוד אין תשובות בטווח הזה.</p>'}
  <h2 class="sec"><i style="background:var(--green)"></i>שליחת דוח</h2>
  <pre class="rep" id="rep">${esc(report())}</pre>
  <div class="row" style="justify-content:flex-start"><button class="main-btn" style="margin:0" data-copy>📋 העתקת הדוח</button><a class="alt-btn wa" href="https://wa.me/?text=${encodeURIComponent(report())}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="alt-btn" data-reset>🗑️ איפוס נתונים</button></div>
@@ -630,7 +631,23 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.resetyes!=null){st.log=[];st.ses=[];st.miss={};st.best={};st.stars=0;save();parent();return}
  if(d.readme!=null){const s=aboutMe();if(s)say(s);return}
 });
-document.addEventListener('submit',e=>{e.preventDefault();check()});
+// an answer must fit the question, not just be any sentence
+const FIT={name:/name|i am|i'm|im /,age:/old|year|\b(8|9|10|11|12)\b|eight|nine|ten|eleven|twelve/,live:/live|in /,color:/favou?rite|colou?r|red|blue|green|yellow|pink|purple|orange|black|white/,lesson:/favou?rite|lesson|art|english|math|sport|music|science|computer|hebrew/,food:/favou?rite|food|pizza|pasta|chicken|cheese|fish|ice cream|eggs|schnitzel/,animal:/favou?rite|animal|dog|cat|bird|fish|horse|lion|elephant|dolphin/,yn:/yes|no|i do|i don/,phone:/\d|number/,addr:/street|address|\d/};
+const talkOk=t=>{const x=' '+norm(String(t).replace(/\|/g,' '))+' ';return x.trim().split(' ').length>=2&&(!cur.g||!FIT[cur.g]||FIT[cur.g].test(x))};
+function speakTyped(){if(!cur||cur.done)return;const i=document.getElementById('sans'),v=i.value.trim();if(!v)return;
+ const h=document.getElementById('heard');
+ if(cur.lang==='he'){if(/[a-z]/i.test(v)&&!/[\u05D0-\u05EA]/.test(v)){h.innerHTML='<span>כתבו את הפירוש באותיות בעברית 🙂</span>';return}}
+ else if(/[\u05D0-\u05EA]/.test(v)){h.innerHTML='<span>כתבו את התשובה באותיות באנגלית 🙂</span>';return}
+ const ok=cur.lang==='he'?heMatch(cur.word,v):talkOk(v);
+ cur.typed=(cur.typed?cur.typed+' → ':'')+v;
+ if(ok){cur.typedOk=1;return finish(true,`<div>כתבתם: ${cur.lang==='he'?'<b>'+esc(v)+'</b>':en(v)}</div>`)}
+ cur.tries++;nope();h.innerHTML=cur.talk?'<span>התשובה צריכה להתאים לשאלה ולהיות משפט שלם באנגלית 🙂</span>':`<span>כתבתם: <b>${esc(v)}</b> – לא נכון, נסו שוב 🔁</span>`;i.select()}
+document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
+ if(id==='fform'){const i=document.getElementById('fans'),v=i.value.trim();if(!v)return;
+  if(!/[\u05D0-\u05EA]/.test(v)){document.getElementById('fheard').innerHTML='<span>כתבו את הפירוש באותיות בעברית 🙂</span>';return}
+  flashHeard('he',e.target.querySelector('button'),v,'',true);i.value='';return}
+ if(id==='sform')return speakTyped();
+ check()});
 document.addEventListener('input',e=>{const k=e.target.dataset.me;if(!k)return;const v=e.target.value.trim();
  const w=document.getElementById('w-'+k);if(w)w.textContent=/[֐-׿]/.test(v)?'כתבו באותיות באנגלית 🙂':'';st.me[k]=v;save();aboutMe()});
 document.addEventListener('change',e=>{if(e.target.dataset.me){st.me[e.target.dataset.me]=e.target.value;save();aboutMe()}});
