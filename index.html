@@ -461,12 +461,12 @@ const noMicNote=()=>IN_FRAME&&!D?`<p class="note">🎤 בתוך Claude אין כ
 const SUB=()=>Q.plan?Q.plan[Q.i]:Q.mode;
 const logIt=(e)=>{try{st.log.push({t:Date.now(),...e});if(st.log.length>3000)st.log=st.log.slice(-3000)}catch(x){}};
 function finish(ok,msg){cur.done=true;
- logIt({m:SUB(),x:Q.mode==='exam'?1:0,k:cur.lab||cur.key,ok:ok?1:0,a:cur.said||cur.typed||cur.pick||'',v:cur.voice?1:0,sm:cur.selfm?1:0});
- const pts=ok?(cur.voice?2:1):0;if(ok){Q.ok++;Q.pts+=pts;if(st.miss[cur.key])st.miss[cur.key]--;yay()}else{st.miss[cur.key]=(st.miss[cur.key]||0)+1;nope()}
+ logIt({m:SUB(),x:Q.mode==='exam'?1:0,k:cur.lab||cur.key,ok:ok?1:0,a:cur.said||cur.typed||cur.pick||'',v:cur.voice?1:0,sm:cur.selfm?1:0,pk:cur.peek?1:0});
+ const pts=ok&&!cur.peek?(cur.voice?2:1):0;if(ok){Q.ok++;Q.pts+=pts;if(st.miss[cur.key])st.miss[cur.key]--;yay()}else{st.miss[cur.key]=(st.miss[cur.key]||0)+1;nope()}
  save();const fb=document.getElementById('fb');fb.className='fb '+(ok?'ok':'no');
- fb.innerHTML=`<div style="font-size:24px;font-weight:800">${ok?'⭐ '+pick(PRAISE):'לא נורא! 💪'}</div>${ok?`<div class="pts">+${pts} נקודות${cur.voice?' (בונוס על תשובה בקול 🎤)':''}</div>`:''}${msg||''}<div>${cur.show?(ok?'':'התשובה הנכונה: ')+cur.show:''}</div>
+ fb.innerHTML=`<div style="font-size:24px;font-weight:800">${ok?'⭐ '+pick(PRAISE):'לא נורא! 💪'}</div>${ok?(cur.peek?`<div class="pts">הפירוש נחשף לפני התשובה – הפעם בלי נקודות</div>`:`<div class="pts">+${pts} נקודות${cur.voice?' (בונוס על תשובה בקול 🎤)':''}</div>`):''}${msg||''}<div>${cur.show?(ok?'':'התשובה הנכונה: ')+cur.show:''}</div>
  <button class="main-btn" id="next">${Q.i+1>=Q.n?'לתוצאות 🏁':'הבא ←'}</button>`;
- if(ok)award(pts,fb);Q.i++;{let sp=cur.after||'';if(ok&&(cur.voice||cur.type==='speak')){sayOK(sp);sp=''}else if(!ok&&cur.type==='speak'){if(cur.lang==='he'){sayHe(cur.word.he);sp=''}else sp=cur.target||cur.model||''}if(sp)say(sp)}document.getElementById('next').focus({preventScroll:true});
+ if(ok&&pts)award(pts,fb);Q.i++;{let sp=cur.after||'';if(ok&&(cur.voice||cur.type==='speak')){sayOK(sp);sp=''}else if(!ok&&cur.type==='speak'){if(cur.lang==='he'){sayHe(cur.word.he);sp=''}else sp=cur.target||cur.model||''}if(sp)say(sp)}document.getElementById('next').focus({preventScroll:true});
  fb.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function choose(k){if(!cur||cur.done)return;const o=cur.opts[k];if(!cur.said){const bt=document.querySelectorAll('.opt')[k];cur.pick=o.lbl||(bt?bt.textContent.trim():'')}
  document.querySelectorAll('.opt').forEach((b,i)=>{if(cur.opts[i].ok)b.classList.add('ok');else if(i===k)b.classList.add('no')});
@@ -511,8 +511,8 @@ function flash(cat){if(cat)F.cat=cat;
 function flashHeard(kind,btn,text,reason){const w=F.list[F.i];btn.classList.remove('live');btn.textContent=kind==='he'?'🎤 אומרים את הפירוש':'🎤 קוראים את המילה';
  const h=document.getElementById('fheard');if(!h)return;if(!text){h.innerHTML=`<span>${micErr(reason)}</span>`;return}
  const first=text.split(' | ')[0];const ok=kind==='he'?text.split(' | ').some(x=>heMatch(w,x)):sayOk(w.en,text);
- logIt({m:kind==='he'?'mean':'say',k:w.en,ok:ok?1:0,a:first,v:1});const gk=kind+w.en,newPts=ok&&!F.got.has(gk);if(ok){F.got.add(gk);yay();if(newPts)award(2,btn)}else nope();save();
- h.innerHTML=`<span class="fb ${ok?'ok':'no'}" style="display:inline-block">${ok?'⭐ תשובה נכונה! ':'כמעט… '}שמעתי: <b${kind==='he'?'':' class="en"'}>${esc(first)}</b>${ok?(newPts?' · +2 נקודות':' · (כבר קיבלתם נקודות על המילה הזו)'):' – נסו שוב 🔁'}</span>`;
+ logIt({m:kind==='he'?'mean':'say',k:w.en,ok:ok?1:0,a:first,v:1,pk:kind==='he'&&F.flip?1:0});const peek=kind==='he'&&F.flip,gk=kind+w.en,newPts=ok&&!peek&&!F.got.has(gk);if(ok){F.got.add(gk);yay();if(newPts)award(2,btn)}else nope();save();
+ h.innerHTML=`<span class="fb ${ok?'ok':'no'}" style="display:inline-block">${ok?'⭐ תשובה נכונה! ':'כמעט… '}שמעתי: <b${kind==='he'?'':' class="en"'}>${esc(first)}</b>${ok?(newPts?' · +2 נקודות':peek?' · הפירוש כבר נחשף – בלי נקודות':' · (כבר קיבלתם נקודות על המילה הזו)'):' – נסו שוב 🔁'}</span>`;
  if(kind==='he'){F.flip=true;document.getElementById('fhe').innerHTML=`${esc(w.he)} ${heBtn(w.he)}`;if(ok)sayOK();else sayHe(w.he)}else if(ok)sayOK();else say(w.en)}
 function drawFlash(){const w=F.list[F.i];
  app.innerHTML=`<div class="bar"><button class="back" data-go="home">→ לתפריט</button><b>כרטיסיות מילים</b></div>
@@ -588,7 +588,7 @@ function parent(){const S=stats();
  <h2 class="sec"><i style="background:var(--coral)"></i>מה כדאי לחזק</h2>
  ${S.hard.length?`<div class="hard">${S.hard.map(([k,n])=>`<span class="chip">${en(k)} <small>✗${n}</small> ${sayBtn(k,1)}</span>`).join('')}</div>`:'<p>אין טעויות בטווח הזה 👏</p>'}
  <h2 class="sec"><i style="background:var(--purple)"></i>כל התשובות האחרונות</h2>
- ${rows.length?`<div class="log">${rows.map(e=>`<div class="lrow ${e.ok?'g':'r'}"><span class="lt">${fmtT(e.t)}</span><span class="lm">${esc((MODS[e.m]||['',e.m])[1])}${e.x?' (מבחן)':''}</span><span class="lk">${en(e.k)}</span><span class="la">${e.ok?'✅':'❌'} ${e.a?(e.v?'🎤 אמר: ':e.m==='spell'||e.m==='hear'?'כתב: ':'בחר: ')+en(e.a):''}${e.sm?' <small>(סימן בעצמו)</small>':''}</span></div>`).join('')}</div>`:'<p>עוד אין תשובות בטווח הזה.</p>'}
+ ${rows.length?`<div class="log">${rows.map(e=>`<div class="lrow ${e.ok?'g':'r'}"><span class="lt">${fmtT(e.t)}</span><span class="lm">${esc((MODS[e.m]||['',e.m])[1])}${e.x?' (מבחן)':''}</span><span class="lk">${en(e.k)}</span><span class="la">${e.ok?'✅':'❌'} ${e.a?(e.v?'🎤 אמר: ':e.m==='spell'||e.m==='hear'?'כתב: ':'בחר: ')+en(e.a):''}${e.sm?' <small>(סימן בעצמו)</small>':''}${e.pk?' <small>(הציץ בפירוש – בלי נקודות)</small>':''}</span></div>`).join('')}</div>`:'<p>עוד אין תשובות בטווח הזה.</p>'}
  <h2 class="sec"><i style="background:var(--green)"></i>שליחת דוח</h2>
  <pre class="rep" id="rep">${esc(report())}</pre>
  <div class="row" style="justify-content:flex-start"><button class="main-btn" style="margin:0" data-copy>📋 העתקת הדוח</button><a class="alt-btn wa" href="https://wa.me/?text=${encodeURIComponent(report())}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="alt-btn" data-reset>🗑️ איפוס נתונים</button></div>
@@ -611,7 +611,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.k!=null){choose(+d.k);return}
  if(t.id==='next'){nextQ();window.scrollTo(0,0);return}
  if(d.hint!=null){hint();return}
- if(d.model!=null){if(cur.lang==='he')sayHe(cur.word.he);else say(cur.model||cur.target);return}
+ if(d.model!=null){if(cur.lang==='he'){if(!cur.done)cur.peek=true;sayHe(cur.word.he)}else say(cur.model||cur.target);return}
  if(d.sayhe!=null){sayHe(d.sayhe);return}
  if(d.self!=null){if(!cur.done){cur.selfm=1;finish(d.self==='1')}return}
  if(t.id==='mic'){if(t.classList.contains('live')){stopListen();return}if(listen(heard,cur&&cur.lang)){t.classList.add('live');t.textContent='👂 מקשיב… (לחצו לסיום)'}return}
