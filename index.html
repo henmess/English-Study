@@ -276,10 +276,11 @@ people:['🪪','תעודות זהות של דמויות','נכון או לא נ�
 me:['🙋','תעודת הזהות שלי','ממלאים באנגלית על עצמי'],
 hear:['📝','הכתבה','שומעים מילה וכותבים'],
 say:['🗣️','קוראים בקול','קוראים מילים ומשפטים'],
+mean:['🔁','אומרים את הפירוש','רואים מילה באנגלית ואומרים בעברית מה היא'],
 talk:['🎤','עונים בעל פה','עונים על שאלות היכרות'],
 exam:['🏆','מבחן לדוגמה','15 שאלות מכל הנושאים'],
 parent:['👪','אזור הורים','מעקב: מה תרגל, מה ענה ומה צריך חיזוק']};
-const SECS=[['מתחילים כאן: לומדים מילים','#1f4fd1',['flash','match','he','en']],['1. הבנת הנשמע','#7a3cf0',['listen','hear']],['2. פונטיקה וצלילים','#e83e8c',['phon']],['3. אוצר מילים','#0f9db3',['spell','sent','qa']],['4. הבנת הנקרא','#ff8a1f',['pic','people']],['5. כתיבה','#1fae68',['me']],['בעל פה','#ff5d5d',['say','talk']],['לסיום','#c99500',['exam']],['להורים','#4a5470',['parent']]];
+const SECS=[['מתחילים כאן: לומדים מילים','#1f4fd1',['flash','match','he','en']],['1. הבנת הנשמע','#7a3cf0',['listen','hear']],['2. פונטיקה וצלילים','#e83e8c',['phon']],['3. אוצר מילים','#0f9db3',['spell','sent','qa']],['4. הבנת הנקרא','#ff8a1f',['pic','people']],['5. כתיבה','#1fae68',['me']],['בעל פה','#ff5d5d',['say','mean','talk']],['לסיום','#c99500',['exam']],['להורים','#4a5470',['parent']]];
 const COL={};SECS.forEach(s=>s[2].forEach(id=>COL[id]=s[1]));
 
 /* ---------- helpers ---------- */
@@ -311,18 +312,26 @@ const enVoice=()=>{loadV();const en=VOICES.filter(x=>/^en/i.test(x.lang));const 
 let UTT=null,sayTimer=null; // keep a reference: Chrome drops utterances that get garbage-collected
 const speakMsg=()=>{const f=document.getElementById('fb')||document.getElementById('heard');const m='🔇 לא הצלחתי להשמיע. בדקו שהרמקול לא מושתק (באייפון – מתג השקט בצד המכשיר) ושהווליום פתוח.';
  let n=document.getElementById('sndmsg');if(!n){n=document.createElement('div');n.id='sndmsg';n.className='fb no';n.style.marginTop='10px';(f?f.parentNode:app).insertBefore(n,f||app.firstChild)}n.textContent=m};
-const webSay=(t,onFail)=>{if(!SS||!window.SpeechSynthesisUtterance){onFail&&onFail();return}
+const heVoice=()=>{loadV();const h=VOICES.filter(x=>/^(he|iw)/i.test(x.lang));return h.find(x=>x.localService)||h[0]||null};
+const webSay=(t,onFail,lang)=>{const he=lang==='he';if(!SS||!window.SpeechSynthesisUtterance){onFail&&onFail();return}
  try{clearTimeout(sayTimer);if(SS.speaking||SS.pending)SS.cancel();SS.resume();
-  const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.8;u.volume=1;const v=enVoice();if(v)u.voice=v;
+  const u=new SpeechSynthesisUtterance(t);u.lang=he?'he-IL':'en-US';u.rate=he?.95:.8;u.volume=1;const v=he?heVoice():enVoice();if(v)u.voice=v;
   let started=false;u.onstart=()=>{started=true;const n=document.getElementById('sndmsg');if(n)n.remove()};
   u.onerror=e=>{if(!started&&e.error!=='interrupted'&&e.error!=='canceled'){started=true;onFail&&onFail()}};
   UTT=u;setTimeout(()=>{try{SS.speak(u)}catch(e){onFail&&onFail()}},60);
   sayTimer=setTimeout(()=>{if(!started&&!SS.speaking){started=true;onFail&&onFail()}},2500)}catch(e){onFail&&onFail()}};
-const claudeSay=(t,onFail)=>{if(!T){onFail&&onFail();return}T.speak(t,{language:'en',rate:.85}).catch(e=>{if(!e||e.code!=='viewer_stopped')onFail&&onFail()})};
+const claudeSay=(t,onFail,lang)=>{if(!T){onFail&&onFail();return}T.speak(t,{language:lang==='he'?'he':'en',rate:lang==='he'?1:.85}).catch(e=>{if(!e||e.code!=='viewer_stopped')onFail&&onFail()})};
 let SEQ=0;
-const say=t=>{if(!t)return;const my=++SEQ;const fail=()=>{if(my===SEQ)speakMsg()};
- if(T)claudeSay(t,()=>{if(my===SEQ)webSay(t,fail)});  // inside Claude: Claude voice first, browser voice as backup
- else webSay(t,fail)};
+const say=(t,lang)=>{if(!t)return;const my=++SEQ;const fail=()=>{if(my===SEQ)speakMsg()};
+ if(T)claudeSay(t,()=>{if(my===SEQ)webSay(t,fail,lang)},lang);  // inside Claude: Claude voice first, browser voice as backup
+ else webSay(t,fail,lang)};
+const sayHe=t=>say(t.replace(/\s*\/\s*/g,' או ').replace(/[()]/g,''),'he');
+const heBtn=t=>`<button class="saybtn sm" data-sayhe="${esc(t)}" aria-label="השמעת הפירוש">🔊</button>`;
+// Hebrew answers: accept every form of the meaning, plus common spoken variants
+const HEX={breakfast:['בוקר'],lunch:['צהריים'],Art:['אומנות'],mother:['אימא','אמא'],old:['זקן'],favorite:['אהובה','מועדפת'],pupil:['תלמידים'],have:['יש לי'],'phone number':['טלפון'],'town / city':['עיירה'],food:['אוכל'],family:['המשפחה'],teacher:['המורה','מורה'],'thank you':['תודה רבה'],she:['היא'],three:['שלושה','3'],friend:['חברים'],animal:['חיות','בעל חיים'],learn:['לומד','לומדת'],write:['כותב'],read:['קורא'],walk:['הולך','ללכת ברגל'],talk:['מדבר','לדבר'],see:['רואה'],look:['תסתכל','מסתכל'],live:['גר'],want:['רוצה'],fly:['עף']};
+const heN=x=>String(x||'').replace(/[\u0591-\u05C7]/g,'').replace(/[^\u05D0-\u05EA0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const heAlts=w=>[...w.he.split('/').map(x=>heN(x.replace(/\(.*?\)/g,''))),...(HEX[w.en]||[]).map(heN)].filter(Boolean);
+const heMatch=(w,text)=>{const said=' '+heN(text)+' ';return heAlts(w).some(a=>said.includes(' '+a+' ')||said.includes(' ה'+a+' '))};
 if(window.claude&&claude.use){
  claude.use('tts').then(t=>{T=t}).catch(()=>{});
  claude.use('dictation').then(d=>{if(!d)return;D=d;
@@ -332,9 +341,9 @@ if(window.claude&&claude.use){
 }
 const REC=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null;
-const listen=done=>{ // call straight from a click
+const listen=(done,lang)=>{ // call straight from a click
  if(D){heardBuf='';heardCb=done;D.start().catch(()=>{if(heardCb){heardCb=null;done(null)}});return true}
- if(REC){try{rec=new REC();rec.lang='en-US';rec.maxAlternatives=5;rec.interimResults=false;let got=false;
+ if(REC){try{rec=new REC();rec.lang=lang==='he'?'he-IL':'en-US';rec.maxAlternatives=5;rec.interimResults=false;let got=false;
   rec.onresult=e=>{got=true;done([...e.results[0]].map(a=>a.transcript).join(' | '))};
   rec.onerror=()=>{if(!got){got=true;done(null)}};rec.onend=()=>{if(!got){got=true;done(null)}};rec.start();return true}catch(e){return false}}
  return false};
@@ -391,6 +400,8 @@ say(){if(Math.random()<.3){const s=pick(SENT),full=s[0].replace('___',s[1]);
   return{type:'speak',key:full,target:full,p:`<h3>קראו את המשפט בקול</h3><div class="sentence en">${esc(full)}</div>`,show:`${en(full)} ${sayBtn(full,1)}`}}
  const w=pick(Math.random()<.3?PH:W);
  return{type:'speak',key:w.en,target:w.en,p:`<h3>קראו את המילה בקול</h3><div class="big en">${esc(w.en)}</div>`,show:`${w.e} ${en(w.en)} = ${esc(w.he)} ${sayBtn(w.en,1)}`}},
+mean(){const w=pick(Math.random()<.2?PH:W);
+ return{type:'speak',lang:'he',word:w,key:w.en+'#he',lab:w.en,say:w.en,p:`<h3>מה הפירוש בעברית? אמרו אותו בקול</h3><div class="pic">❓</div><div class="big en">${esc(w.en)}</div>${sayBtn(w.en,1)}`,show:`${w.e} ${en(w.en)} = ${esc(w.he)} ${heBtn(w.he)}`}},
 talk(){const q=pick(QA),m=modelAns(q);
  return{type:'speak',key:q.q,say:q.q,talk:1,model:m,p:`<h3>הקשיבו לשאלה וענו בקול באנגלית</h3><div class="sentence en">${esc(q.q)}</div>${sayBtn(q.q,1)}<div>${esc(q.he)}</div>`,show:`תשובה לדוגמה: ${en(m)} ${sayBtn(m,1)}`}}};
 const EXAM=['listen','listen','phon','phon','spell','spell','sent','sent','qa','qa','pic','pic','people','people','en'];
@@ -415,7 +426,7 @@ function area(q){
  if(q.type==='type')return`<form class="typer" id="tform" autocomplete="off"><input id="ans" autocapitalize="off" spellcheck="false" aria-label="התשובה שלכם"><button class="main-btn" style="margin:0">בדיקה</button></form>
  <div class="row"><button type="button" class="alt-btn" data-hint>💡 רמז</button></div>`;
  if(q.type==='speak')return`<div class="row">${micAvail()?`<button class="mic" id="mic">🎤 לחצו ודברו</button>`:''}<button class="alt-btn" data-model>🔊 איך אומרים?</button></div>
- <div class="row" id="heard"></div><div class="row"><button class="alt-btn" data-self="1">👍 ${q.talk?'עניתי':'קראתי נכון'}</button><button class="alt-btn" data-self="0">🔁 עוד לא, צריך תרגול</button></div>
+ <div class="row" id="heard"></div><div class="row"><button class="alt-btn" data-self="1">👍 ${q.talk?'עניתי':q.lang==='he'?'אמרתי נכון':'קראתי נכון'}</button><button class="alt-btn" data-self="0">🔁 עוד לא, צריך תרגול</button></div>
  ${micAvail()?'':'<p class="note">אמרו בקול, ואז סמנו בעצמכם (או שמבוגר יבדוק).</p>'}`;
  return`<div class="opts ${q.cls||''}">${q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o.h}</button>`).join('')}</div>${micAvail()&&q.opts.some(o=>o.lbl)?`<div class="row"><button class="mic" id="mic">🎤 או ענו בקול</button></div><div class="row" id="heard"></div>`:''}`}
 const micAvail=()=>!!(D||REC);
@@ -428,7 +439,7 @@ function finish(ok,msg){cur.done=true;
  save();const fb=document.getElementById('fb');fb.className='fb '+(ok?'ok':'no');
  fb.innerHTML=`<div style="font-size:24px;font-weight:800">${ok?'⭐ <bdi>'+pick(PRAISE)+'</bdi>':'לא נורא! 💪'}</div>${msg||''}<div>${cur.show?(ok?'':'התשובה הנכונה: ')+cur.show:''}</div>
  <button class="main-btn" id="next">${Q.i+1>=Q.n?'לתוצאות 🏁':'הבא ←'}</button>`;
- Q.i++;{let sp=cur.after||'';if(ok&&(cur.voice||cur.type==='speak'))sp=pick(EPR)+(sp?' '+sp:'');else if(!ok&&cur.type==='speak')sp=cur.target||cur.model||'';if(sp)say(sp)}document.getElementById('next').focus({preventScroll:true});
+ Q.i++;{let sp=cur.after||'';if(ok&&(cur.voice||cur.type==='speak'))sp=pick(EPR)+(sp?' '+sp:'');else if(!ok&&cur.type==='speak'){if(cur.lang==='he'){sayHe(cur.word.he);sp=''}else sp=cur.target||cur.model||''}if(sp)say(sp)}document.getElementById('next').focus({preventScroll:true});
  fb.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function choose(k){if(!cur||cur.done)return;const o=cur.opts[k];if(!cur.said){const bt=document.querySelectorAll('.opt')[k];cur.pick=o.lbl||(bt?bt.textContent.trim():'')}
  document.querySelectorAll('.opt').forEach((b,i)=>{if(cur.opts[i].ok)b.classList.add('ok');else if(i===k)b.classList.add('no')});
@@ -449,10 +460,10 @@ function heard(text){const m=document.getElementById('mic');if(m){m.classList.re
   if(best<0){h.innerHTML=`<span>שמעתי: ${en(shown)} – זו לא אחת התשובות, נסו שוב 🔁</span>`;return}
   cur.said=shown;cur.voice=1;h.innerHTML=`<span>שמעתי: ${en(shown)}</span>`;return choose(best)}
  if(!text){h.innerHTML='<span>לא שמעתי 🙉 נסו שוב, או סמנו בעצמכם</span>';return}
- const said=norm(text),shown=esc(text.split(' | ')[0]);cur.said=text.split(' | ')[0];
- const ok=cur.talk?said.split(' ').length>=2:alts(cur.target).some(t=>said.includes(t));
- if(ok){cur.voice=1;return finish(true,`<div>שמעתי: ${en(shown)}</div>`)}
- cur.tries++;h.innerHTML=`<span>שמעתי: ${en(shown)} – נסו שוב! 🔁</span>`}
+ const said=norm(text),shown=esc(text.split(' | ')[0]),ex=x=>cur.lang==='he'?`<b>${x}</b>`:`<span class="en">${x}</span>`;cur.said=text.split(' | ')[0];
+ const ok=cur.lang==='he'?text.split(' | ').some(x=>heMatch(cur.word,x)):cur.talk?said.split(' ').length>=2:alts(cur.target).some(t=>said.includes(t));
+ if(ok){cur.voice=1;return finish(true,`<div>שמעתי: ${ex(shown)}</div>`)}
+ cur.tries++;h.innerHTML=`<span>שמעתי: ${ex(shown)} – נסו שוב! 🔁</span>`}
 
 function results(){const r=Q.ok/Q.n,s=r>=.9?3:r>=.7?2:r>=.4?1:0;st.best[Q.mode]=Math.max(st.best[Q.mode]||0,s);st.ses.push({t:Date.now(),m:Q.mode,ok:Q.ok,n:Q.n});if(st.ses.length>500)st.ses=st.ses.slice(-500);save();if(s>=2)burst();
  app.innerHTML=`<div class="res"><div class="st">${'⭐'.repeat(s)}${'☆'.repeat(3-s)}</div><h2>${Q.ok} מתוך ${Q.n}</h2>
@@ -470,12 +481,19 @@ let F={cat:'all',i:0,flip:false,list:[]};
 function flash(cat){if(cat)F.cat=cat;
  const all=[...W,...PH];F.list=F.cat==='all'?W:F.cat==='hard'?all.filter(w=>st.miss[w.en]>0):all.filter(w=>w.cat===F.cat);
  if(!F.list.length)F.list=W,F.cat='all';F.i=Math.min(F.i,F.list.length-1);drawFlash()}
+function flashHeard(kind,btn,text){const w=F.list[F.i];btn.classList.remove('live');btn.textContent=kind==='he'?'🎤 אומרים את הפירוש':'🎤 קוראים את המילה';
+ const h=document.getElementById('fheard');if(!h)return;if(!text){h.innerHTML='<span>לא שמעתי 🙉 נסו שוב</span>';return}
+ const first=text.split(' | ')[0];const ok=kind==='he'?text.split(' | ').some(x=>heMatch(w,x)):alts(w.en).some(t=>norm(text).includes(t));
+ logIt({m:kind==='he'?'mean':'say',k:w.en,ok:ok?1:0,a:first,v:1});if(ok){st.stars++;yay()}else nope();save();
+ h.innerHTML=`<span class="fb ${ok?'ok':'no'}" style="display:inline-block">${ok?'⭐ נכון! ':'כמעט… '}שמעתי: <b${kind==='he'?'':' class="en"'}>${esc(first)}</b>${ok?'':' – נסו שוב 🔁'}</span>`;
+ if(kind==='he'){F.flip=true;document.getElementById('fhe').innerHTML=`${esc(w.he)} ${heBtn(w.he)}`;if(ok)say(pick(EPR));else sayHe(w.he)}else if(ok)say(pick(EPR));else say(w.en)}
 function drawFlash(){const w=F.list[F.i];
  app.innerHTML=`<div class="bar"><button class="back" data-go="home">→ לתפריט</button><b>כרטיסיות מילים</b></div>
  <div class="chips">${[['all','כל המילים'],...Object.entries(CATS),['hard','⭐ מילים לחזרה']].map(([k,t])=>`<button class="chip${F.cat===k?' on':''}" data-cat="${k}">${t}</button>`).join('')}</div>
  <div class="flash"><div class="pic">${w.e}</div><div class="big en">${esc(w.en)}</div>${sayBtn(w.en)}
  ${w.s?`<div style="margin-top:6px">הצליל: <b class="en">${w.s}</b> (${SND[w.s]})</div>`:''}
- <div class="he">${F.flip?esc(w.he):`<button class="tap" data-flip>👆 מה הפירוש?</button>`}</div>
+ <div class="he" id="fhe">${F.flip?`${esc(w.he)} ${heBtn(w.he)}`:`<button class="tap" data-flip>👆 מה הפירוש?</button>`}</div>
+ ${micAvail()?`<div class="row"><button class="mic" data-fmic="en">🎤 קוראים את המילה</button><button class="mic" data-fmic="he" style="background:var(--purple);box-shadow:0 4px 0 #4d1fae">🎤 אומרים את הפירוש</button></div><div class="row" id="fheard"></div>`:''}
  <div class="row"><button class="alt-btn" data-fl="-1">→ הקודם</button><b>${F.i+1} / ${F.list.length}</b><button class="main-btn" style="margin:0" data-fl="1">הבא ←</button></div>
  <div class="row"><button class="alt-btn" data-shuf>🔀 ערבוב</button></div></div>`}
 
@@ -509,7 +527,7 @@ function aboutMe(){const lines=ME.filter(m=>st.me[m[0]]).map(m=>m[4](st.me[m[0]]
  if(a)a.innerHTML=lines.length?lines.map(esc).join('<br>'):'<span style="opacity:.6">Fill in the card…</span>';return lines.join(' ')}
 
 /* ---------- parent area ---------- */
-const TOP=[['הבנת הנשמע',['listen','hear']],['צלילים (פונטיקה)',['phon']],['אוצר מילים',['he','en','spell','sent','qa','match']],['הבנת הנקרא',['pic','people']],['בעל פה',['say','talk']]];
+const TOP=[['הבנת הנשמע',['listen','hear']],['צלילים (פונטיקה)',['phon']],['אוצר מילים',['flash','he','en','spell','sent','qa','match']],['הבנת הנקרא',['pic','people']],['בעל פה',['say','mean','talk']]];
 let PR='week';
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const fmtT=t=>{const d=new Date(t),now=new Date();const hm=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});return dayKey(t)===dayKey(now)?'היום '+hm:d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+hm};
@@ -562,11 +580,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.k!=null){choose(+d.k);return}
  if(t.id==='next'){nextQ();window.scrollTo(0,0);return}
  if(d.hint!=null){hint();return}
- if(d.model!=null){say(cur.model||cur.target);return}
+ if(d.model!=null){if(cur.lang==='he')sayHe(cur.word.he);else say(cur.model||cur.target);return}
+ if(d.sayhe!=null){sayHe(d.sayhe);return}
  if(d.self!=null){if(!cur.done){cur.selfm=1;finish(d.self==='1')}return}
- if(t.id==='mic'){if(t.classList.contains('live')){stopListen();return}if(listen(heard)){t.classList.add('live');t.textContent='👂 מקשיב… (לחצו לסיום)'}return}
+ if(t.id==='mic'){if(t.classList.contains('live')){stopListen();return}if(listen(heard,cur&&cur.lang)){t.classList.add('live');t.textContent='👂 מקשיב… (לחצו לסיום)'}return}
  if(d.cat){F.cat=d.cat;F.i=0;F.flip=false;flash();return}
- if(d.flip!=null){F.flip=true;drawFlash();return}
+ if(d.flip!=null){F.flip=true;drawFlash();sayHe(F.list[F.i].he);return}
+ if(d.fmic){const k=d.fmic;if(t.classList.contains('live')){stopListen();return}if(listen(x=>flashHeard(k,t,x),k)){t.classList.add('live');t.textContent='👂 מקשיב… (לחצו לסיום)'}return}
  if(d.fl){F.i=(F.i+ +d.fl+F.list.length)%F.list.length;F.flip=false;drawFlash();say(F.list[F.i].en);return}
  if(d.shuf!=null){F.list=shuffle(F.list);F.i=0;F.flip=false;drawFlash();return}
  if(d.mk){match(d.mk);return}
