@@ -291,10 +291,27 @@ let AC=null;
 const tone=(fs,type='sine')=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();let t=AC.currentTime;fs.forEach(f=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.2);t+=.11})}catch(e){}};
 const yay=()=>tone([660,880,1100]),nope=()=>tone([220,180],'triangle');
 let T=null,D=null,heardCb=null,heardBuf='';
-const enVoice=()=>{try{const v=speechSynthesis.getVoices();return v.find(x=>/en[-_]US/i.test(x.lang)&&/female|samantha|google/i.test(x.name))||v.find(x=>/en[-_](US|GB)/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))}catch(e){return null}};
-const webSay=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.8;const v=enVoice();if(v)u.voice=v;speechSynthesis.speak(u);return true}catch(e){return false}};
-const say=t=>{if(!t)return;if(T&&!enVoice()){T.speak(t,{language:'en',rate:.85}).catch(()=>webSay(t));return}webSay(t)};
-try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+const SS=window.speechSynthesis||null;
+let VOICES=[];const loadV=()=>{try{VOICES=SS.getVoices()||[]}catch(e){}};
+if(SS){loadV();try{SS.addEventListener('voiceschanged',loadV)}catch(e){SS.onvoiceschanged=loadV}}
+// prefer voices that live on the device (online voices often fail silently)
+const enVoice=()=>{loadV();const en=VOICES.filter(x=>/^en/i.test(x.lang));const loc=en.filter(x=>x.localService);
+ const best=a=>a.find(x=>/en[-_]US/i.test(x.lang))||a.find(x=>/en[-_]GB/i.test(x.lang))||a[0];return best(loc)||best(en)||null};
+let UTT=null,sayTimer=null; // keep a reference: Chrome drops utterances that get garbage-collected
+const speakMsg=()=>{const f=document.getElementById('fb')||document.getElementById('heard');const m='🔇 לא הצלחתי להשמיע. בדקו שהרמקול לא מושתק (באייפון – מתג השקט בצד המכשיר) ושהווליום פתוח.';
+ let n=document.getElementById('sndmsg');if(!n){n=document.createElement('div');n.id='sndmsg';n.className='fb no';n.style.marginTop='10px';(f?f.parentNode:app).insertBefore(n,f||app.firstChild)}n.textContent=m};
+const webSay=(t,onFail)=>{if(!SS||!window.SpeechSynthesisUtterance){onFail&&onFail();return}
+ try{clearTimeout(sayTimer);if(SS.speaking||SS.pending)SS.cancel();SS.resume();
+  const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.8;u.volume=1;const v=enVoice();if(v)u.voice=v;
+  let started=false;u.onstart=()=>{started=true;const n=document.getElementById('sndmsg');if(n)n.remove()};
+  u.onerror=e=>{if(!started&&e.error!=='interrupted'&&e.error!=='canceled'){started=true;onFail&&onFail()}};
+  UTT=u;setTimeout(()=>{try{SS.speak(u)}catch(e){onFail&&onFail()}},60);
+  sayTimer=setTimeout(()=>{if(!started&&!SS.speaking){started=true;onFail&&onFail()}},2500)}catch(e){onFail&&onFail()}};
+const claudeSay=(t,onFail)=>{if(!T){onFail&&onFail();return}T.speak(t,{language:'en',rate:.85}).catch(e=>{if(!e||e.code!=='viewer_stopped')onFail&&onFail()})};
+let SEQ=0;
+const say=t=>{if(!t)return;const my=++SEQ;const fail=()=>{if(my===SEQ)speakMsg()};
+ if(T)claudeSay(t,()=>{if(my===SEQ)webSay(t,fail)});  // inside Claude: Claude voice first, browser voice as backup
+ else webSay(t,fail)};
 if(window.claude&&claude.use){
  claude.use('tts').then(t=>{T=t}).catch(()=>{});
  claude.use('dictation').then(d=>{if(!d)return;D=d;
