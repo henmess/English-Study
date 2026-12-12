@@ -232,7 +232,7 @@ const SENT=[
 ['Thank you! You are very ___ .','nice',['school','ruler','day']],
 ['I ___ a cat and a dog.','have',['fly','pencil','street']],
 ['I write in my ___ .','notebook',['dog','happy','week']]];
-const PICS=[['The cat is on the chair.','🐱🪑'],['The dog is in the house.','🐶🏠'],['I write with a pencil.','✍️✏️'],['She reads a book.','👧📕'],['A bird can fly in the sky.','🐦☁️'],['I eat cheese for breakfast.','🧀🥞'],['The teacher writes on the board.','👩‍🏫🟩'],['I have a new phone.','📱✨'],['The fish is in the water.','🐟💧'],['The elephant is big.','🐘'],['I walk to school.','🚶🏫'],['My brother is happy.','👦😄'],['The dolphin can swim.','🐬🌊'],['I eat chicken for lunch.','🍗🍱'],['I play on the computer.','🧒💻'],['Look at my photo!','👀📷'],['I have a red shoe.','👟'],['Three cats.','🐱🐱🐱'],['My mother has a cat.','👩🐱'],['I meet my friend.','🤝👫']];
+const PICS=[['The cat is on the chair.','החתול על הכיסא.'],['The dog is in the house.','הכלב בתוך הבית.'],['I write with a pencil.','אני כותב בעיפרון.'],['She reads a book.','היא קוראת ספר.'],['A bird can fly in the sky.','ציפור יכולה לעוף בשמיים.'],['I eat cheese for breakfast.','אני אוכל גבינה בארוחת בוקר.'],['The teacher writes on the board.','המורה כותבת על הלוח.'],['I have a new phone.','יש לי טלפון חדש.'],['The fish is in the water.','הדג נמצא במים.'],['The elephant is big.','הפיל גדול.'],['I walk to school.','אני הולך ברגל לבית הספר.'],['My brother is happy.','אחי שמח.'],['The dolphin can swim.','הדולפין יודע לשחות.'],['I eat chicken for lunch.','אני אוכל עוף בארוחת צהריים.'],['I play on the computer.','אני משחק במחשב.'],['Look at my photo!','תסתכלו על התמונה שלי!'],['I have a red shoe.','יש לי נעל אדומה.'],['Three cats.','שלושה חתולים.'],['My mother has a cat.','לאמא שלי יש חתול.'],['I meet my friend.','אני פוגש את החבר שלי.']];
 const QA=[
 {q:"What's your name?",he:'איך קוראים לך?',a:'My name is Tom.',g:'name',f:'name'},
 {q:'How old are you?',he:'בן / בת כמה אתה / את?',a:'I am nine years old.',g:'age',f:'age'},
@@ -267,14 +267,14 @@ const HELP={family:['one brother','one sister','two brothers','two sisters','one
 const MODS={
 flash:['📚','כרטיסיות מילים','מילה, צליל ופירוש'],
 match:['🧩','משחק התאמה','מתאימים זוגות'],
-listen:['🎧','שומעים ובוחרים','שומעים מילה ובוחרים תמונה'],
+listen:['🎧','שומעים ובוחרים','שומעים מילה ובוחרים את הפירוש'],
 phon:['🔤','צלילים ch sh ph th','איזה צליל חסר במילה?'],
 he:['🇮🇱','בחירת מילה בעברית מתוך מחסן מילים','רואים מילה באנגלית ובוחרים את הפירוש'],
 en:['🇬🇧','בחירת מילה באנגלית מתוך מחסן מילים','רואים מילה בעברית ובוחרים באנגלית'],
-spell:['✏️','כותבים לפי תמונה','כתיבת מילה מתוך מחסן מילים'],
+spell:['✏️','כותבים את המילה','רואים פירוש וכותבים מתוך מחסן מילים'],
 sent:['🧱','משלימים משפטים','בוחרים את המילה הנכונה'],
 qa:['💬','שאלות ותשובות','מתאימים תשובה לשאלה'],
-pic:['🖼️','משפט ותמונה','קוראים משפט ובוחרים תמונה'],
+pic:['📄','קוראים משפט','קוראים משפט ובוחרים מה הוא אומר'],
 people:['🪪','תעודות זהות של דמויות','נכון או לא נכון? מי זה?'],
 me:['🙋','תעודת הזהות שלי','ממלאים באנגלית על עצמי'],
 hear:['📝','הכתבה','שומעים מילה וכותבים'],
@@ -383,34 +383,34 @@ const PRAISE=['תשובה נכונה!','מעולה!','כל הכבוד!','יופ�
 const single=W.filter(w=>!w.en.includes('/'));
 const GEN={
 listen(){const w=pick(W),o=[w,...others(W,3,x=>x===w)];
- return{key:w.en,say:w.en,p:`<h3>הקשיבו ובחרו את התמונה הנכונה</h3>${sayBtn(w.en)}`,cls:'pics',
- opts:shuffle(o).map(x=>({h:x.e,ok:x===w,lbl:x.en})),show:`${w.e} ${en(w.en)} = ${esc(w.he)}`,after:w.en}},
+ return{key:w.en,say:w.en,p:`<h3>הקשיבו למילה ובחרו את הפירוש שלה</h3>${sayBtn(w.en)}`,
+ opts:shuffle(o.filter((x,i,a)=>a.findIndex(y=>y.he===x.he)===i)).map(x=>({h:esc(x.he),ok:x===w})),show:`${en(w.en)} = ${esc(w.he)}`,after:w.en}},
 he(){const w=pick(W),o=[w,...others(W,3,x=>x===w||x.he===w.he)];
  return{key:w.en,p:`<h3>בחרו את המילה בעברית מתוך מחסן המילים</h3><div class="big en">${esc(w.en)}</div>${sayBtn(w.en,1)}`,
- opts:shuffle(o).map(x=>({h:esc(x.he),ok:x===w})),show:`${w.e} ${en(w.en)} = ${esc(w.he)}`,after:w.en}},
+ opts:shuffle(o).map(x=>({h:esc(x.he),ok:x===w})),show:`${en(w.en)} = ${esc(w.he)}`,after:w.en}},
 en(){const w=pick(W),o=[w,...others(W,3,x=>x===w)];
- return{key:w.en,p:`<h3>בחרו את המילה באנגלית מתוך מחסן המילים</h3><div class="pic">${w.e}</div><div class="big">${esc(w.he)}</div>`,
- opts:shuffle(o).map(x=>({h:en(x.en),ok:x===w,lbl:x.en,r:x.en})),show:`${w.e} ${en(w.en)} = ${esc(w.he)}`,after:w.en}},
+ return{key:w.en,p:`<h3>בחרו את המילה באנגלית מתוך מחסן המילים</h3><div class="big">${esc(w.he)}</div>`,
+ opts:shuffle(o).map(x=>({h:en(x.en),ok:x===w,lbl:x.en,r:x.en})),show:`${en(w.en)} = ${esc(w.he)}`,after:w.en}},
 phon(){const r=Math.random(),w=pick(PH),ds=shuffle(Object.keys(SND));
  if(r<.5){const blank=w.en.replace(w.s,'__');
-  return{key:w.en,p:`<h3>איזה צליל חסר במילה?</h3><div class="pic">${w.e}</div><div class="big en">${esc(blank)}</div><div>${esc(w.he)}</div>`,
-  opts:ds.map(s=>({h:`${en(s)} <small>(${SND[s]})</small>`,ok:s===w.s})),show:`${w.e} ${en(w.en)} – הצליל ${en(w.s)}`,after:w.en}}
+  return{key:w.en,p:`<h3>איזה צליל חסר במילה?</h3><div class="big en">${esc(blank)}</div><div>${esc(w.he)}</div>`,
+  opts:ds.map(s=>({h:`${en(s)} <small>(${SND[s]})</small>`,ok:s===w.s})),show:`${en(w.en)} – הצליל ${en(w.s)}`,after:w.en}}
  if(r<.75)return{key:w.en,say:w.en,p:`<h3>הקשיבו למילה. איזה צליל שמעתם?</h3>${sayBtn(w.en)}`,
-  opts:ds.map(s=>({h:`${en(s)} <small>(${SND[s]})</small>`,ok:s===w.s})),show:`${w.e} ${en(w.en)} – הצליל ${en(w.s)}`,after:w.en};
+  opts:ds.map(s=>({h:`${en(s)} <small>(${SND[s]})</small>`,ok:s===w.s})),show:`${en(w.en)} – הצליל ${en(w.s)}`,after:w.en};
  const s=w.s,o=[w,...shuffle(Object.keys(SND).filter(x=>x!==s)).map(x=>pick(PH.filter(p=>p.s===x)))];
  return{key:w.en,p:`<h3>באיזו מילה יש את הצליל</h3><div class="big en">${s}</div><div>(${SND[s]})</div>`,
-  opts:shuffle(o).map(x=>({h:`${x.e} ${en(x.en)}`,ok:x===w,lbl:x.en,r:x.en})),show:`${w.e} ${en(w.en)}`,after:w.en}},
+  opts:shuffle(o).map(x=>({h:en(x.en),ok:x===w,lbl:x.en,r:x.en})),show:`${en(w.en)}`,after:w.en}},
 spell(){const w=pick(W),bank=shuffle([w,...others(W,5,x=>x===w)]);
- return{type:'type',key:w.en,ans:alts(w.en),p:`<h3>כתבו את המילה המתאימה לתמונה</h3><div class="pic">${w.e}</div><div>${esc(w.he)}</div>
- <div class="bank">${bank.map(x=>`<button type="button" class="chip en" data-say="${esc(x.en)}">${esc(x.en)}</button>`).join('')}</div><div style="font-size:14px;opacity:.8">אפשר ללחוץ על מילה כדי לשמוע אותה</div>`,show:`${w.e} ${en(w.en)}`,after:w.en,hint:w.en}},
+ return{type:'type',key:w.en,ans:alts(w.en),p:`<h3>כתבו באנגלית את המילה שפירושה</h3><div class="big">${esc(w.he)}</div>
+ <div class="bank">${bank.map(x=>`<button type="button" class="chip en" data-say="${esc(x.en)}">${esc(x.en)}</button>`).join('')}</div><div style="font-size:14px;opacity:.8">אפשר ללחוץ על מילה כדי לשמוע אותה</div>`,show:`${en(w.en)}`,after:w.en,hint:w.en}},
 hear(){const w=pick(single.filter(w=>w.en.length<=8)),x=pick([w,w,pick(PH)]);
- return{type:'type',key:x.en,say:x.en,ans:alts(x.en),p:`<h3>הקשיבו וכתבו את המילה באנגלית</h3>${sayBtn(x.en)}`,show:`${x.e} ${en(x.en)} = ${esc(x.he)}`,after:x.en,hint:x.en}},
+ return{type:'type',key:x.en,say:x.en,ans:alts(x.en),p:`<h3>הקשיבו וכתבו את המילה באנגלית</h3>${sayBtn(x.en)}`,show:`${en(x.en)} = ${esc(x.he)}`,after:x.en,hint:x.en}},
 sent(){const s=pick(SENT),full=s[0].replace('___',s[1]);
  return{key:s[1],p:`<h3>בחרו את המילה שמשלימה את המשפט</h3><div class="sentence en">${esc(s[0]).replace('___','<u>&nbsp;?&nbsp;</u>')}</div>`,
  opts:shuffle([s[1],...s[2]]).map(x=>({h:en(x),ok:x===s[1],lbl:x,r:x})),show:en(full),after:full}},
 pic(){const s=pick(PICS),o=[s,...others(PICS,3,x=>x===s)];
- return{key:s[0],p:`<h3>קראו את המשפט ובחרו את התמונה</h3><div class="sentence en">${esc(s[0])}</div>${sayBtn(s[0],1)}`,cls:'pics',
- opts:shuffle(o).map(x=>({h:x[1],ok:x===s})),show:`${s[1]} ${en(s[0])}`,after:s[0]}},
+ return{key:s[0],p:`<h3>קראו את המשפט ובחרו מה הוא אומר</h3><div class="sentence en">${esc(s[0])}</div>${sayBtn(s[0],1)}`,
+ opts:shuffle(o).map(x=>({h:esc(x[1]),ok:x===s})),show:`${en(s[0])} = ${esc(s[1])}`,after:s[0]}},
 qa(){const q=pick(QA),o=[q,...others(QA,3,x=>x.g===q.g)].filter((x,i,a)=>a.findIndex(y=>y.g===x.g)===i);
  if(Math.random()<.6)return{key:q.q,say:q.q,p:`<h3>מה התשובה המתאימה לשאלה?</h3><div class="sentence en">${esc(q.q)}</div>${sayBtn(q.q,1)}<div>${esc(q.he)}</div>`,
   opts:shuffle(o).map(x=>({h:en(x.a),ok:x===q,r:x.a})),show:`${en(q.q)}<br>${en(q.a)}`,after:q.a};
@@ -422,13 +422,13 @@ people(){const p=pick(PEOPLE),f=pick(PF);
   opts:[{h:'✅ נכון',ok:tr},{h:'❌ לא נכון',ok:!tr}],show:`${en(f[1](p,p[f[0]]))}`,after:f[1](p,p[f[0]])}}
  const s=f[2](p[f[0]]);
  return{key:p.n+f[0]+'w',p:`<h3>מי אומר את המשפט?</h3><div class="idgrid">${PEOPLE.map(idCard).join('')}</div><div class="statement">“${esc(s)}” ${sayBtn(s,1)}</div>`,
- opts:PEOPLE.map(x=>({h:`${x.e} ${en(x.n)}`,ok:x===p,lbl:x.n,r:x.n})),lab:s,show:`${p.e} ${en(p.n)}: ${en(s)}`,after:p.n+': '+s}},
+ opts:PEOPLE.map(x=>({h:en(x.n),ok:x===p,lbl:x.n,r:x.n})),lab:s,show:`${en(p.n)}: ${en(s)}`,after:p.n+': '+s}},
 say(){if(Math.random()<.3){const s=pick(SENT),full=s[0].replace('___',s[1]);
   return{type:'speak',key:full,target:full,p:`<h3>קראו את המשפט בקול</h3><div class="sentence en">${esc(full)}</div>`,show:`${en(full)} ${sayBtn(full,1)}`}}
  const w=pick(Math.random()<.3?PH:W);
- return{type:'speak',key:w.en,target:w.en,p:`<h3>קראו את המילה בקול</h3><div class="big en">${esc(w.en)}</div>`,show:`${w.e} ${en(w.en)} = ${esc(w.he)} ${sayBtn(w.en,1)}`}},
+ return{type:'speak',key:w.en,target:w.en,p:`<h3>קראו את המילה בקול</h3><div class="big en">${esc(w.en)}</div>`,show:`${en(w.en)} = ${esc(w.he)} ${sayBtn(w.en,1)}`}},
 mean(){const w=pick(Math.random()<.2?PH:W);
- return{type:'speak',lang:'he',word:w,key:w.en+'#he',lab:w.en,say:w.en,p:`<h3>מה הפירוש בעברית? אמרו אותו בקול</h3><div class="pic">❓</div><div class="big en">${esc(w.en)}</div>${sayBtn(w.en,1)}`,show:`${w.e} ${en(w.en)} = ${esc(w.he)} ${heBtn(w.he)}`}},
+ return{type:'speak',lang:'he',word:w,key:w.en+'#he',lab:w.en,say:w.en,p:`<h3>מה הפירוש בעברית? אמרו אותו בקול</h3><div class="big en">${esc(w.en)}</div>${sayBtn(w.en,1)}`,show:`${en(w.en)} = ${esc(w.he)} ${heBtn(w.he)}`}},
 talk(){const q=pick(QA),m=modelAns(q);
  return{type:'speak',key:q.q,say:q.q,talk:1,g:q.g,model:m,p:`<h3>הקשיבו לשאלה וענו בקול באנגלית</h3><div class="sentence en">${esc(q.q)}</div>${sayBtn(q.q,1)}<div>${esc(q.he)}</div>`,show:`תשובה לדוגמה: ${en(m)} ${sayBtn(m,1)}`}}};
 const EXAM=['listen','listen','phon','phon','spell','spell','sent','sent','qa','qa','pic','pic','people','people','en'];
@@ -436,7 +436,7 @@ function modelAns(q){const v=q.f&&st.me[q.f];if(!v)return q.a;
  if(q.f==='family')return /^no/i.test(v)?"No, I don't.":`Yes, I do. I have ${v}.`;
  if(q.f==='pet')return /^no/i.test(v)?"No, I don't.":`Yes, I do. I have ${v}.`;
  const r=ME.find(m=>m[0]===q.f);return r?r[4](v):q.a}
-function idCard(p){return`<div class="idc"><div class="h"><span>${p.e}</span><b>${esc(p.n)}</b></div><table>
+function idCard(p){return`<div class="idc"><div class="h"><b>${esc(p.n)}</b></div><table>
 <tr><td>Age</td><td>${p.age}</td></tr><tr><td>City</td><td>${esc(p.city)}</td></tr><tr><td>Brothers and sisters</td><td>${esc(p.sib)}</td></tr><tr><td>Pet</td><td>${esc(p.pet)}</td></tr><tr><td>Favorite lesson</td><td>${esc(p.lesson)}</td></tr><tr><td>Favorite food</td><td>${esc(p.food)}</td></tr><tr><td>Favorite color</td><td>${esc(p.color)}</td></tr></table></div>`}
 
 /* ---------- quiz engine ---------- */
