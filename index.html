@@ -507,7 +507,7 @@ function home(){
 let F={cat:'all',i:0,flip:false,list:[],got:new Set()};
 function flash(cat){if(cat)F.cat=cat;
  const all=[...W,...PH];F.list=F.cat==='all'?W:F.cat==='hard'?all.filter(w=>st.miss[w.en]>0):all.filter(w=>w.cat===F.cat);
- if(!F.list.length)F.list=W,F.cat='all';F.i=Math.min(F.i,F.list.length-1);drawFlash()}
+ if(!F.list.length)F.list=W,F.cat='all';F.list=shuffle(F.list);F.i=0;F.flip=false;drawFlash()} // new random order every time
 function flashHeard(kind,btn,text,reason){const w=F.list[F.i];btn.classList.remove('live');btn.textContent=kind==='he'?'🎤 אומרים את הפירוש':'🎤 קוראים את המילה';
  const h=document.getElementById('fheard');if(!h)return;if(!text){h.innerHTML=`<span>${micErr(reason)}</span>`;return}
  const first=text.split(' | ')[0];const ok=kind==='he'?text.split(' | ').some(x=>heMatch(w,x)):sayOk(w.en,text);
@@ -618,7 +618,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.cat){F.cat=d.cat;F.i=0;F.flip=false;flash();return}
  if(d.flip!=null){F.flip=true;drawFlash();sayHe(F.list[F.i].he);return}
  if(d.fmic){const k=d.fmic;if(t.classList.contains('live')){stopListen();return}if(listen((x,r)=>flashHeard(k,t,x,r),k)){t.classList.add('live');t.textContent='👂 מקשיב… (לחצו לסיום)'}return}
- if(d.fl){F.i=(F.i+ +d.fl+F.list.length)%F.list.length;F.flip=false;drawFlash();say(F.list[F.i].en);return}
+ if(d.fl){const nx=F.i+ +d.fl;if(nx>=F.list.length){F.list=shuffle(F.list);F.i=0}else F.i=(nx+F.list.length)%F.list.length;F.flip=false;drawFlash();say(F.list[F.i].en);return}
  if(d.shuf!=null){F.list=shuffle(F.list);F.i=0;F.flip=false;drawFlash();return}
  if(d.mk){match(d.mk);return}
  if(d.ml!=null){mClick('l',+d.ml,t);return}
