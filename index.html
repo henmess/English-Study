@@ -103,6 +103,16 @@ h2.sec i{width:14px;height:14px;border-radius:4px;display:inline-block}
 .burst{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}
 .burst span{position:absolute;top:-40px;font-size:28px;animation:fall 1.6s ease-in forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.kpis div{background:var(--soft);border-radius:16px;padding:12px;text-align:center;font-size:14px}.kpis b{display:block;font-size:30px;line-height:1.1;color:var(--blue)}
+.topics{display:grid;gap:8px}.trow{display:grid;grid-template-columns:9em minmax(0,1fr) 3.5em 4.5em;gap:10px;align-items:center}
+.tbar{height:16px;background:var(--soft);border-radius:99px;overflow:hidden}.tbar i{display:block;height:100%;border-radius:99px}.trow small{opacity:.75}
+.hard{display:flex;flex-wrap:wrap;gap:8px}.hard .chip{display:inline-flex;align-items:center;gap:6px}
+.log{display:grid;gap:6px}.lrow{display:grid;grid-template-columns:7.5em 9em minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px 10px;border-radius:12px;background:var(--soft);border-inline-start:5px solid var(--green);font-size:15px}
+.lrow.r{border-inline-start-color:var(--coral)}.lt{opacity:.7}.lk{direction:ltr;text-align:right}
+.rep{white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:12px;font:15px/1.5 Rubik,Arial,sans-serif;direction:rtl}
+a.wa{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+@media(max-width:620px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.trow{grid-template-columns:minmax(0,1fr) 3.2em 4em}.trow .tbar{grid-column:1/-1;order:2}.lrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:520px){.tile{min-height:80px;padding:12px}.tile .ic{font-size:30px;width:40px}.opt{font-size:18px}}
 </style>
@@ -267,8 +277,9 @@ me:['🙋','תעודת הזהות שלי','ממלאים באנגלית על עצ
 hear:['📝','הכתבה','שומעים מילה וכותבים'],
 say:['🗣️','קוראים בקול','קוראים מילים ומשפטים'],
 talk:['🎤','עונים בעל פה','עונים על שאלות היכרות'],
-exam:['🏆','מבחן לדוגמה','15 שאלות מכל הנושאים']};
-const SECS=[['מתחילים כאן: לומדים מילים','#1f4fd1',['flash','match','he','en']],['1. הבנת הנשמע','#7a3cf0',['listen','hear']],['2. פונטיקה וצלילים','#e83e8c',['phon']],['3. אוצר מילים','#0f9db3',['spell','sent','qa']],['4. הבנת הנקרא','#ff8a1f',['pic','people']],['5. כתיבה','#1fae68',['me']],['בעל פה','#ff5d5d',['say','talk']],['לסיום','#c99500',['exam']]];
+exam:['🏆','מבחן לדוגמה','15 שאלות מכל הנושאים'],
+parent:['👪','אזור הורים','מעקב: מה תרגל, מה ענה ומה צריך חיזוק']};
+const SECS=[['מתחילים כאן: לומדים מילים','#1f4fd1',['flash','match','he','en']],['1. הבנת הנשמע','#7a3cf0',['listen','hear']],['2. פונטיקה וצלילים','#e83e8c',['phon']],['3. אוצר מילים','#0f9db3',['spell','sent','qa']],['4. הבנת הנקרא','#ff8a1f',['pic','people']],['5. כתיבה','#1fae68',['me']],['בעל פה','#ff5d5d',['say','talk']],['לסיום','#c99500',['exam']],['להורים','#4a5470',['parent']]];
 const COL={};SECS.forEach(s=>s[2].forEach(id=>COL[id]=s[1]));
 
 /* ---------- helpers ---------- */
@@ -281,7 +292,7 @@ const en=s=>`<span class="en">${esc(s)}</span>`;
 const norm=s=>String(s||'').toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9' ]/g,' ').replace(/\s+/g,' ').trim();
 const alts=w=>w.split('/').map(norm);
 const sayBtn=(t,sm)=>`<button class="saybtn${sm?' sm':''}" data-say="${esc(t)}" aria-label="השמעה">🔊</button>`;
-let st={stars:0,best:{},miss:{},me:{}};
+let st={stars:0,best:{},miss:{},me:{},log:[],ses:[]};
 try{Object.assign(st,JSON.parse(localStorage.getItem('eng4-v1'))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem('eng4-v1',JSON.stringify(st))}catch(e){}document.getElementById('stars').textContent='⭐ '+st.stars};
 save();
@@ -360,7 +371,7 @@ hear(){const w=pick(single.filter(w=>w.en.length<=8)),x=pick([w,w,pick(PH)]);
  return{type:'type',key:x.en,say:x.en,ans:alts(x.en),p:`<h3>הקשיבו וכתבו את המילה באנגלית</h3>${sayBtn(x.en)}`,show:`${x.e} ${en(x.en)} = ${esc(x.he)}`,hint:x.en}},
 sent(){const s=pick(SENT),full=s[0].replace('___',s[1]);
  return{key:s[1],p:`<h3>בחרו את המילה שמשלימה את המשפט</h3><div class="sentence en">${esc(s[0]).replace('___','<u>&nbsp;?&nbsp;</u>')}</div>`,
- opts:shuffle([s[1],...s[2]]).map(x=>({h:en(x),ok:x===s[1]})),show:en(full),after:full}},
+ opts:shuffle([s[1],...s[2]]).map(x=>({h:en(x),ok:x===s[1],lbl:x})),show:en(full),after:full}},
 pic(){const s=pick(PICS),o=[s,...others(PICS,3,x=>x===s)];
  return{key:s[0],p:`<h3>קראו את המשפט ובחרו את התמונה</h3><div class="sentence en">${esc(s[0])}</div>${sayBtn(s[0],1)}`,cls:'pics',
  opts:shuffle(o).map(x=>({h:x[1],ok:x===s})),show:`${s[1]} ${en(s[0])}`}},
@@ -371,11 +382,11 @@ qa(){const q=pick(QA),o=[q,...others(QA,3,x=>x.g===q.g)].filter((x,i,a)=>a.findI
   opts:shuffle(o).map(x=>({h:en(x.q),ok:x===q})),show:`${en(q.q)}<br>${en(q.a)}`,after:q.q}},
 people(){const p=pick(PEOPLE),f=pick(PF);
  if(Math.random()<.55){const tr=Math.random()<.5,v=tr?p[f[0]]:pick(PEOPLE.filter(x=>x[f[0]]!==p[f[0]]))[f[0]],s=f[1](p,v);
-  return{key:p.n+f[0],p:`<h3>קראו את תעודת הזהות. האם המשפט נכון?</h3>${idCard(p)}<div class="statement">${esc(s)}</div>`,
+  return{key:p.n+f[0],lab:s,p:`<h3>קראו את תעודת הזהות. האם המשפט נכון?</h3>${idCard(p)}<div class="statement">${esc(s)}</div>`,
   opts:[{h:'✅ נכון',ok:tr},{h:'❌ לא נכון',ok:!tr}],show:`${en(f[1](p,p[f[0]]))}`}}
  const s=f[2](p[f[0]]);
  return{key:p.n+f[0]+'w',p:`<h3>מי אומר את המשפט?</h3><div class="idgrid">${PEOPLE.map(idCard).join('')}</div><div class="statement">“${esc(s)}”</div>`,
- opts:PEOPLE.map(x=>({h:`${x.e} ${en(x.n)}`,ok:x===p})),show:`${p.e} ${en(p.n)}: ${en(s)}`}},
+ opts:PEOPLE.map(x=>({h:`${x.e} ${en(x.n)}`,ok:x===p,lbl:x.n})),lab:s,show:`${p.e} ${en(p.n)}: ${en(s)}`}},
 say(){if(Math.random()<.3){const s=pick(SENT),full=s[0].replace('___',s[1]);
   return{type:'speak',key:full,target:full,p:`<h3>קראו את המשפט בקול</h3><div class="sentence en">${esc(full)}</div>`,show:`${en(full)} ${sayBtn(full,1)}`}}
  const w=pick(Math.random()<.3?PH:W);
@@ -406,19 +417,23 @@ function area(q){
  if(q.type==='speak')return`<div class="row">${micAvail()?`<button class="mic" id="mic">🎤 לחצו ודברו</button>`:''}<button class="alt-btn" data-model>🔊 איך אומרים?</button></div>
  <div class="row" id="heard"></div><div class="row"><button class="alt-btn" data-self="1">👍 ${q.talk?'עניתי':'קראתי נכון'}</button><button class="alt-btn" data-self="0">🔁 עוד לא, צריך תרגול</button></div>
  ${micAvail()?'':'<p class="note">אמרו בקול, ואז סמנו בעצמכם (או שמבוגר יבדוק).</p>'}`;
- return`<div class="opts ${q.cls||''}">${q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o.h}</button>`).join('')}</div>`}
+ return`<div class="opts ${q.cls||''}">${q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o.h}</button>`).join('')}</div>${micAvail()&&q.opts.some(o=>o.lbl)?`<div class="row"><button class="mic" id="mic">🎤 או ענו בקול</button></div><div class="row" id="heard"></div>`:''}`}
 const micAvail=()=>!!(D||REC);
+const EPR=['Great job!','Excellent!','Well done!','Super!','Very good!'];
+const SUB=()=>Q.plan?Q.plan[Q.i]:Q.mode;
+const logIt=(e)=>{try{st.log.push({t:Date.now(),...e});if(st.log.length>3000)st.log=st.log.slice(-3000)}catch(x){}};
 function finish(ok,msg){cur.done=true;
+ logIt({m:SUB(),x:Q.mode==='exam'?1:0,k:cur.lab||cur.key,ok:ok?1:0,a:cur.said||cur.typed||cur.pick||'',v:cur.voice?1:0,sm:cur.selfm?1:0});
  if(ok){Q.ok++;st.stars++;if(st.miss[cur.key])st.miss[cur.key]--;yay()}else{st.miss[cur.key]=(st.miss[cur.key]||0)+1;nope()}
  save();const fb=document.getElementById('fb');fb.className='fb '+(ok?'ok':'no');
  fb.innerHTML=`<div style="font-size:24px;font-weight:800">${ok?'⭐ <bdi>'+pick(PRAISE)+'</bdi>':'לא נורא! 💪'}</div>${msg||''}<div>${cur.show?(ok?'':'התשובה הנכונה: ')+cur.show:''}</div>
  <button class="main-btn" id="next">${Q.i+1>=Q.n?'לתוצאות 🏁':'הבא ←'}</button>`;
- Q.i++;if(cur.after)say(cur.after);document.getElementById('next').focus({preventScroll:true});
+ Q.i++;{let sp=cur.after||'';if(ok&&(cur.voice||cur.type==='speak'))sp=pick(EPR)+(sp?' '+sp:'');else if(!ok&&cur.type==='speak')sp=cur.target||cur.model||'';if(sp)say(sp)}document.getElementById('next').focus({preventScroll:true});
  fb.scrollIntoView({behavior:'smooth',block:'nearest'})}
-function choose(k){if(!cur||cur.done)return;const o=cur.opts[k];
+function choose(k){if(!cur||cur.done)return;const o=cur.opts[k];if(!cur.said){const bt=document.querySelectorAll('.opt')[k];cur.pick=o.lbl||(bt?bt.textContent.trim():'')}
  document.querySelectorAll('.opt').forEach((b,i)=>{if(cur.opts[i].ok)b.classList.add('ok');else if(i===k)b.classList.add('no')});
  if(o.lbl&&!cur.after&&o.ok)say(o.lbl);finish(o.ok)}
-function check(){if(!cur||cur.done)return;const v=norm(document.getElementById('ans').value);if(!v)return;
+function check(){if(!cur||cur.done)return;const v=norm(document.getElementById('ans').value);if(!v)return;cur.typed=(cur.typed?cur.typed+' → ':'')+document.getElementById('ans').value.trim();
  if(cur.ans.includes(v))return finish(true);
  cur.tries++;const fb=document.getElementById('fb');
  if(/[֐-׿]/.test(document.getElementById('ans').value)){fb.className='fb no';fb.textContent='כתבו באותיות באנגלית 🙂';return}
@@ -426,15 +441,20 @@ function check(){if(!cur||cur.done)return;const v=norm(document.getElementById('
  finish(false)}
 function hint(){if(!cur||cur.done)return;cur.hl=(cur.hl||0)+1;const h=cur.hint,n=Math.min(h.length,cur.hl*Math.max(1,Math.ceil(h.length/4)));
  const fb=document.getElementById('fb');fb.className='fb no';fb.innerHTML=`רמז: ${en(h.slice(0,n)+h.slice(n).replace(/[a-z]/gi,'_ '))}`}
-function heard(text){const m=document.getElementById('mic');if(m){m.classList.remove('live');m.textContent='🎤 לחצו ודברו'}
+function heard(text){const m=document.getElementById('mic');if(m){m.classList.remove('live');m.textContent=cur&&cur.type!=='speak'?'🎤 או ענו בקול':'🎤 לחצו ודברו'}
  const h=document.getElementById('heard');if(!h||!cur||cur.done)return;
+ if(cur.type!=='speak'){if(!text){h.innerHTML='<span>לא שמעתי 🙉 נסו שוב</span>';return}
+  const said=' '+norm(text)+' ',shown=text.split(' | ')[0];let best=-1,len=0;
+  cur.opts.forEach((o,i)=>{if(!o.lbl)return;alts(o.lbl).forEach(t=>{if(t&&said.includes(' '+t+' ')&&t.length>len){best=i;len=t.length}})});
+  if(best<0){h.innerHTML=`<span>שמעתי: ${en(shown)} – זו לא אחת התשובות, נסו שוב 🔁</span>`;return}
+  cur.said=shown;cur.voice=1;h.innerHTML=`<span>שמעתי: ${en(shown)}</span>`;return choose(best)}
  if(!text){h.innerHTML='<span>לא שמעתי 🙉 נסו שוב, או סמנו בעצמכם</span>';return}
- const said=norm(text),shown=esc(text.split(' | ')[0]);
+ const said=norm(text),shown=esc(text.split(' | ')[0]);cur.said=text.split(' | ')[0];
  const ok=cur.talk?said.split(' ').length>=2:alts(cur.target).some(t=>said.includes(t));
- if(ok)return finish(true,`<div>שמעתי: ${en(shown)}</div>`);
+ if(ok){cur.voice=1;return finish(true,`<div>שמעתי: ${en(shown)}</div>`)}
  cur.tries++;h.innerHTML=`<span>שמעתי: ${en(shown)} – נסו שוב! 🔁</span>`}
 
-function results(){const r=Q.ok/Q.n,s=r>=.9?3:r>=.7?2:r>=.4?1:0;st.best[Q.mode]=Math.max(st.best[Q.mode]||0,s);save();if(s>=2)burst();
+function results(){const r=Q.ok/Q.n,s=r>=.9?3:r>=.7?2:r>=.4?1:0;st.best[Q.mode]=Math.max(st.best[Q.mode]||0,s);st.ses.push({t:Date.now(),m:Q.mode,ok:Q.ok,n:Q.n});if(st.ses.length>500)st.ses=st.ses.slice(-500);save();if(s>=2)burst();
  app.innerHTML=`<div class="res"><div class="st">${'⭐'.repeat(s)}${'☆'.repeat(3-s)}</div><h2>${Q.ok} מתוך ${Q.n}</h2>
  <p style="font-size:20px">${s===3?'מושלם! אלופים! 🏆':s===2?'כל הכבוד! עוד קצת ותגיעו ל־3 כוכבים':s===1?'התחלה טובה! בואו נתרגל שוב':'לא נורא – תרגול עושה מושלם 💪'}</p>
  <div class="row"><button class="main-btn" data-start="${Q.mode}">🔁 עוד סיבוב</button><button class="alt-btn" data-go="home">לתפריט</button>${Object.keys(st.miss).some(k=>st.miss[k]>0)?'<button class="alt-btn" data-go="flash" data-cat="hard">📚 מילים לחזרה</button>':''}</div></div>`}
@@ -443,8 +463,8 @@ function results(){const r=Q.ok/Q.n,s=r>=.9?3:r>=.7?2:r>=.4?1:0;st.best[Q.mode]=
 function home(){
  app.innerHTML=`<div class="hero"><div style="font-size:52px">🦉</div><div><b>שלום! בואו נתכונן למבחן באנגלית</b><div>מתחילים בכרטיסיות, ממשיכים בתרגולים ומסיימים במבחן לדוגמה. כל תשובה נכונה = ⭐</div></div><button class="go" data-go="flash">מתחילים ←</button></div>
  ${SECS.map(([t,c,ids])=>`<h2 class="sec"><i style="background:${c}"></i>${t}</h2><div class="grid">${ids.map(id=>{const m=MODS[id],b=st.best[id];
- return`<button class="tile" style="background:${c}" ${['flash','match','me'].includes(id)?`data-go="${id}"`:`data-start="${id}"`}><span class="ic">${m[0]}</span><span><b>${m[1]}</b><small>${m[2]}</small>${b!=null?`<span class="best">${'⭐'.repeat(b)}${'☆'.repeat(3-b)}</span>`:''}</span></button>`}).join('')}</div>`).join('')}
- <p class="note">טיפ להורים: כדאי לעבור יחד על הכרטיסיות, לקרוא בקול ולתרגל בעל פה את שאלות ההיכרות. ההתקדמות נשמרת בדפדפן הזה בלבד.</p>`}
+ return`<button class="tile" style="background:${c}" ${['flash','match','me','parent'].includes(id)?`data-go="${id}"`:`data-start="${id}"`}><span class="ic">${m[0]}</span><span><b>${m[1]}</b><small>${m[2]}</small>${b!=null?`<span class="best">${'⭐'.repeat(b)}${'☆'.repeat(3-b)}</span>`:''}</span></button>`}).join('')}</div>`).join('')}
+ <p class="note">טיפ להורים: כדאי לעבור יחד על הכרטיסיות, לקרוא בקול ולתרגל בעל פה את שאלות ההיכרות. ב<b>אזור הורים</b> רואים כל תשובה – מה הילד בחר, כתב או אמר – ואפשר לשלוח דוח בוואטסאפ.</p>`}
 
 let F={cat:'all',i:0,flip:false,list:[]};
 function flash(cat){if(cat)F.cat=cat;
@@ -474,9 +494,9 @@ function match(kind){kind=kind||(M&&M.kind)||'pic';let pairs;
  <div class="col">${M.R.map(i=>`<button class="mi" data-mr="${i}">${kind==='he'?esc(pairs[i][1]):en(pairs[i][1])}</button>`).join('')}</div></div><div id="fb" class="fb"></div>`}
 function mClick(side,i,el){if(side==='l'){document.querySelectorAll('[data-ml]').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');M.sel=i;if(M.kind==='he'||M.kind==='qa')say(M.pairs[i][0]);return}
  if(M.sel==null){if(M.kind!=='he')say(M.pairs[i][1]);return}
- if(M.sel===i){document.querySelector(`[data-ml="${i}"]`).className+=' done';el.className+=' done';M.sel=null;st.stars++;save();yay();say(M.kind==='he'?M.pairs[i][0]:M.pairs[i][1]);
+ if(M.sel===i){logIt({m:'match',k:M.pairs[i][0]+' = '+M.pairs[i][1],ok:1});document.querySelector(`[data-ml="${i}"]`).className+=' done';el.className+=' done';M.sel=null;st.stars++;save();yay();say(M.kind==='he'?M.pairs[i][0]:M.pairs[i][1]);
   if(--M.left===0){burst();const fb=document.getElementById('fb');fb.className='fb ok';fb.innerHTML=`<div style="font-size:24px;font-weight:800">🎉 סיימתם את כל הזוגות!</div><button class="main-btn" data-mk="${M.kind}">לוח חדש ←</button>`}}
- else{el.classList.add('no');nope();setTimeout(()=>el.classList.remove('no'),400)}}
+ else{logIt({m:'match',k:M.pairs[M.sel][0]+' = '+M.pairs[M.sel][1],a:M.pairs[i][1],ok:0});save();el.classList.add('no');nope();setTimeout(()=>el.classList.remove('no'),400)}}
 
 function me(){
  app.innerHTML=`<div class="bar"><button class="back" data-go="home">→ לתפריט</button><b>תעודת הזהות שלי</b></div>
@@ -488,9 +508,51 @@ function me(){
 function aboutMe(){const lines=ME.filter(m=>st.me[m[0]]).map(m=>m[4](st.me[m[0]]));const a=document.getElementById('about');
  if(a)a.innerHTML=lines.length?lines.map(esc).join('<br>'):'<span style="opacity:.6">Fill in the card…</span>';return lines.join(' ')}
 
+/* ---------- parent area ---------- */
+const TOP=[['הבנת הנשמע',['listen','hear']],['צלילים (פונטיקה)',['phon']],['אוצר מילים',['he','en','spell','sent','qa','match']],['הבנת הנקרא',['pic','people']],['בעל פה',['say','talk']]];
+let PR='week';
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const fmtT=t=>{const d=new Date(t),now=new Date();const hm=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});return dayKey(t)===dayKey(now)?'היום '+hm:d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+hm};
+function inRange(){const now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+ const from=PR==='today'?start:PR==='week'?start-6*864e5:0;return st.log.filter(e=>e.t>=from)}
+function minutes(L){let m=0;for(let i=0;i<L.length;i++){const g=i?L[i].t-L[i-1].t:0;m+=i&&g<5*60e3?g:20e3}return L.length?Math.max(1,Math.round(m/60e3)):0}
+function stats(){const L=inRange(),ok=L.filter(e=>e.ok).length;
+ const by=TOP.map(([t,ms])=>{const x=L.filter(e=>ms.includes(e.m));return{t,n:x.length,ok:x.filter(e=>e.ok).length}});
+ const wrong={};L.forEach(e=>{if(!e.ok)wrong[e.k]=(wrong[e.k]||0)+1});
+ const hard=Object.entries(wrong).sort((a,b)=>b[1]-a[1]).slice(0,15);
+ const days=new Set(L.map(e=>dayKey(e.t))).size;
+ const exams=st.ses.filter(s=>s.m==='exam'&&L.length&&s.t>=L[0].t);
+ const meN=ME.filter(m=>st.me[m[0]]).length;
+ return{L,ok,by,hard,days,min:minutes(L),exams,meN}}
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function report(){const S=stats(),r={today:'היום',week:'7 הימים האחרונים',all:'מההתחלה'}[PR];
+ return[`📊 דוח תרגול אנגלית – ${r}`,`תשובות: ${S.L.length} | נכונות: ${pct(S.ok,S.L.length)}% | זמן תרגול: כ-${S.min} דק׳ | ימי תרגול: ${S.days}`,'',
+ ...S.by.filter(b=>b.n).map(b=>`• ${b.t}: ${pct(b.ok,b.n)}% (${b.ok}/${b.n})`),
+ S.exams.length?`• מבחן לדוגמה: ${S.exams.map(e=>e.ok+'/'+e.n).join(', ')}`:'',
+ `• תעודת זהות אישית: ${S.meN}/${ME.length} שדות מולאו`,'',
+ S.hard.length?'לחזרה: '+S.hard.map(h=>h[0]).join(', '):'אין מילים לחזרה 👏'].join('\n').replace(/\n{3,}/g,'\n\n')}
+function parent(){const S=stats();
+ const rows=S.L.slice(-60).reverse();
+ app.innerHTML=`<div class="bar"><button class="back" data-go="home">→ לתפריט</button><b>אזור הורים</b></div>
+ <div class="chips">${[['today','היום'],['week','7 ימים'],['all','הכול']].map(([k,t])=>`<button class="chip${PR===k?' on':''}" data-pr="${k}">${t}</button>`).join('')}</div>
+ <div class="kpis"><div><b>${S.L.length}</b>תשובות</div><div><b>${pct(S.ok,S.L.length)}%</b>נכונות</div><div><b>${S.min}</b>דקות תרגול</div><div><b>${S.days}</b>ימי תרגול</div></div>
+ <h2 class="sec"><i style="background:var(--blue)"></i>הצלחה לפי נושא במבחן</h2>
+ <div class="topics">${S.by.map(b=>`<div class="trow"><span>${b.t}</span><div class="tbar"><i style="width:${pct(b.ok,b.n)}%;background:${pct(b.ok,b.n)>=80?'var(--green)':pct(b.ok,b.n)>=60?'var(--sun)':'var(--coral)'}"></i></div><b>${b.n?pct(b.ok,b.n)+'%':'—'}</b><small>${b.n?b.ok+'/'+b.n:'לא תרגל'}</small></div>`).join('')}
+ <div class="trow"><span>כתיבה – תעודת זהות</span><div class="tbar"><i style="width:${pct(S.meN,ME.length)}%;background:var(--green)"></i></div><b>${S.meN}/${ME.length}</b><small>שדות</small></div></div>
+ ${S.exams.length?`<p>🏆 מבחנים לדוגמה: ${S.exams.map(e=>`<b>${e.ok}/${e.n}</b>`).join(' · ')}</p>`:''}
+ <h2 class="sec"><i style="background:var(--coral)"></i>מה כדאי לחזק</h2>
+ ${S.hard.length?`<div class="hard">${S.hard.map(([k,n])=>`<span class="chip">${en(k)} <small>✗${n}</small> ${sayBtn(k,1)}</span>`).join('')}</div>`:'<p>אין טעויות בטווח הזה 👏</p>'}
+ <h2 class="sec"><i style="background:var(--purple)"></i>כל התשובות האחרונות</h2>
+ ${rows.length?`<div class="log">${rows.map(e=>`<div class="lrow ${e.ok?'g':'r'}"><span class="lt">${fmtT(e.t)}</span><span class="lm">${esc((MODS[e.m]||['',e.m])[1])}${e.x?' (מבחן)':''}</span><span class="lk">${en(e.k)}</span><span class="la">${e.ok?'✅':'❌'} ${e.a?(e.v?'🎤 אמר: ':e.m==='spell'||e.m==='hear'?'כתב: ':'בחר: ')+en(e.a):''}${e.sm?' <small>(סימן בעצמו)</small>':''}</span></div>`).join('')}</div>`:'<p>עוד אין תשובות בטווח הזה.</p>'}
+ <h2 class="sec"><i style="background:var(--green)"></i>שליחת דוח</h2>
+ <pre class="rep" id="rep">${esc(report())}</pre>
+ <div class="row" style="justify-content:flex-start"><button class="main-btn" style="margin:0" data-copy>📋 העתקת הדוח</button><a class="alt-btn wa" href="https://wa.me/?text=${encodeURIComponent(report())}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="alt-btn" data-reset>🗑️ איפוס נתונים</button></div>
+ <div id="pmsg" class="fb"></div>
+ <p class="note">הנתונים נשמרים במכשיר שעליו הילד מתרגל. כדי לעקוב מהטלפון שלך – שלחו לעצמכם את הדוח בוואטסאפ מהמכשיר של הילד בסוף התרגול.</p>`}
+
 function go(id,cat){stopListen();
  if(id==='home'){home();window.scrollTo(0,0);return}
- if(id==='flash'){flash(cat);return}if(id==='match'){match();return}if(id==='me'){me();return}}
+ if(id==='parent'){parent();return}if(id==='flash'){flash(cat);return}if(id==='match'){match();return}if(id==='me'){me();return}}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
@@ -501,7 +563,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='next'){nextQ();window.scrollTo(0,0);return}
  if(d.hint!=null){hint();return}
  if(d.model!=null){say(cur.model||cur.target);return}
- if(d.self!=null){if(!cur.done)finish(d.self==='1');return}
+ if(d.self!=null){if(!cur.done){cur.selfm=1;finish(d.self==='1')}return}
  if(t.id==='mic'){if(t.classList.contains('live')){stopListen();return}if(listen(heard)){t.classList.add('live');t.textContent='👂 מקשיב… (לחצו לסיום)'}return}
  if(d.cat){F.cat=d.cat;F.i=0;F.flip=false;flash();return}
  if(d.flip!=null){F.flip=true;drawFlash();return}
@@ -511,6 +573,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(d.ml!=null){mClick('l',+d.ml,t);return}
  if(d.mr!=null){mClick('r',+d.mr,t);return}
  if(d.fill){const[k,v]=d.fill.split('|');st.me[k]=v;save();const i=document.getElementById('f-'+k);if(i)i.value=v;aboutMe();return}
+ if(d.pr){PR=d.pr;parent();return}
+ if(d.copy!=null){const m=document.getElementById('pmsg');try{navigator.clipboard.writeText(report()).then(()=>{m.className='fb ok';m.textContent='הדוח הועתק ✓ אפשר להדביק בוואטסאפ'},()=>{m.className='fb no';m.textContent='לא הצלחתי להעתיק – סמנו את הטקסט והעתיקו ידנית'})}catch(x){m.className='fb no';m.textContent='לא הצלחתי להעתיק – סמנו את הטקסט והעתיקו ידנית'}return}
+ if(d.reset!=null){const m=document.getElementById('pmsg');m.className='fb no';m.innerHTML='למחוק את כל ההתקדמות, הכוכבים והיסטוריית התשובות? <div class="row"><button class="alt-btn" data-resetyes>כן, למחוק</button><button class="alt-btn" data-pr="'+PR+'">ביטול</button></div>';return}
+ if(d.resetyes!=null){st.log=[];st.ses=[];st.miss={};st.best={};st.stars=0;save();parent();return}
  if(d.readme!=null){const s=aboutMe();if(s)say(s);return}
 });
 document.addEventListener('submit',e=>{e.preventDefault();check()});
