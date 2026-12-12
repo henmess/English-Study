@@ -269,8 +269,8 @@ flash:['📚','כרטיסיות מילים','מילה, צליל ופירוש'],
 match:['🧩','משחק התאמה','מתאימים זוגות'],
 listen:['🎧','שומעים ובוחרים','שומעים מילה ובוחרים תמונה'],
 phon:['🔤','צלילים ch sh ph th','איזה צליל חסר במילה?'],
-he:['🇮🇱','מה הפירוש?','מאנגלית לעברית'],
-en:['🇬🇧','איך אומרים באנגלית?','מעברית לאנגלית'],
+he:['🇮🇱','בחירת מילה בעברית מתוך מחסן מילים','רואים מילה באנגלית ובוחרים את הפירוש'],
+en:['🇬🇧','בחירת מילה באנגלית מתוך מחסן מילים','רואים מילה בעברית ובוחרים באנגלית'],
 spell:['✏️','כותבים לפי תמונה','כתיבת מילה מתוך מחסן מילים'],
 sent:['🧱','משלימים משפטים','בוחרים את המילה הנכונה'],
 qa:['💬','שאלות ותשובות','מתאימים תשובה לשאלה'],
@@ -283,7 +283,7 @@ mean:['🔁','אומרים את הפירוש','רואים מילה באנגלי�
 talk:['🎤','עונים בעל פה','עונים על שאלות היכרות'],
 exam:['🏆','מבחן לדוגמה','15 שאלות מכל הנושאים'],
 parent:['👪','אזור הורים','מעקב: מה תרגל, מה ענה ומה צריך חיזוק']};
-const SECS=[['מתחילים כאן: לומדים מילים','#1f4fd1',['flash','match','he','en']],['1. הבנת הנשמע','#7a3cf0',['listen','hear']],['2. פונטיקה וצלילים','#e83e8c',['phon']],['3. אוצר מילים','#0f9db3',['spell','sent','qa']],['4. הבנת הנקרא','#ff8a1f',['pic','people']],['5. כתיבה','#1fae68',['me']],['בעל פה','#ff5d5d',['say','mean','talk']],['לסיום','#c99500',['exam']],['להורים','#4a5470',['parent']]];
+const SECS=[['מתחילים כאן: לומדים מילים','#1f4fd1',['flash','he','en']],['1. הבנת הנשמע','#7a3cf0',['listen','hear']],['2. פונטיקה וצלילים','#e83e8c',['phon']],['3. אוצר מילים','#0f9db3',['spell','sent','qa']],['4. הבנת הנקרא','#ff8a1f',['pic','people']],['5. כתיבה','#1fae68',['me']],['לסיום','#c99500',['exam']],['בעל פה','#ff5d5d',['say','mean','talk']],['להורים','#4a5470',['parent']]];
 const COL={};SECS.forEach(s=>s[2].forEach(id=>COL[id]=s[1]));
 
 /* ---------- helpers ---------- */
@@ -386,10 +386,10 @@ listen(){const w=pick(W),o=[w,...others(W,3,x=>x===w)];
  return{key:w.en,say:w.en,p:`<h3>הקשיבו ובחרו את התמונה הנכונה</h3>${sayBtn(w.en)}`,cls:'pics',
  opts:shuffle(o).map(x=>({h:x.e,ok:x===w,lbl:x.en})),show:`${w.e} ${en(w.en)} = ${esc(w.he)}`,after:w.en}},
 he(){const w=pick(W),o=[w,...others(W,3,x=>x===w||x.he===w.he)];
- return{key:w.en,p:`<h3>מה הפירוש של המילה?</h3><div class="big en">${esc(w.en)}</div>${sayBtn(w.en,1)}`,
+ return{key:w.en,p:`<h3>בחרו את המילה בעברית מתוך מחסן המילים</h3><div class="big en">${esc(w.en)}</div>${sayBtn(w.en,1)}`,
  opts:shuffle(o).map(x=>({h:esc(x.he),ok:x===w})),show:`${w.e} ${en(w.en)} = ${esc(w.he)}`,after:w.en}},
 en(){const w=pick(W),o=[w,...others(W,3,x=>x===w)];
- return{key:w.en,p:`<h3>איך אומרים באנגלית?</h3><div class="pic">${w.e}</div><div class="big">${esc(w.he)}</div>`,
+ return{key:w.en,p:`<h3>בחרו את המילה באנגלית מתוך מחסן המילים</h3><div class="pic">${w.e}</div><div class="big">${esc(w.he)}</div>`,
  opts:shuffle(o).map(x=>({h:en(x.en),ok:x===w,lbl:x.en,r:x.en})),show:`${w.e} ${en(w.en)} = ${esc(w.he)}`,after:w.en}},
 phon(){const r=Math.random(),w=pick(PH),ds=shuffle(Object.keys(SND));
  if(r<.5){const blank=w.en.replace(w.s,'__');
