@@ -28,7 +28,7 @@ header{background:var(--blue);color:#fff}
 .plus{position:fixed;transform:translate(-50%,-50%);font-size:30px;font-weight:800;color:#f5a400;text-shadow:0 2px 0 #fff,0 0 8px rgba(0,0,0,.25);pointer-events:none;z-index:10;animation:up 1.2s ease-out forwards}
 @keyframes up{to{transform:translate(-50%,-160%);opacity:0}}
 .stars.bump{animation:bump .5s}@keyframes bump{40%{transform:scale(1.3)}}
-.stars{margin-inline-start:auto;background:var(--sun);color:#3a2a00;font-weight:800;border-radius:999px;padding:8px 14px;white-space:nowrap;font-size:18px}
+.stars{flex:none;margin-inline-start:auto;background:var(--sun);color:#3a2a00;font-weight:800;border-radius:999px;padding:8px 14px;white-space:nowrap;font-size:18px}
 main{max-width:1100px;margin:auto;padding:16px 16px 60px}
 .hero{background:var(--sun);color:#2b2100;border-radius:22px;padding:18px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
 .hero b{font-size:22px}
@@ -265,7 +265,7 @@ const ME=[
 ['food','Favorite food','אוכל אהוב','pizza',v=>`My favorite food is ${v}.`]];
 const HELP={family:['one brother','one sister','two brothers','two sisters','one brother and one sister','no brothers or sisters'],pet:['a dog','a cat','a bird','a fish','no pet'],color:['red','blue','green','yellow','pink','purple','orange','black'],lesson:['Art','English','Math','Hebrew','Sport','Music','Science','Computer'],food:['pizza','pasta','chicken','cheese','fish','ice cream','schnitzel']};
 const MODS={
-flash:['📚','כרטיסיות מילים','מילה, תמונה, צליל ופירוש'],
+flash:['📚','כרטיסיות מילים','מילה, צליל ופירוש'],
 match:['🧩','משחק התאמה','מתאימים זוגות'],
 listen:['🎧','שומעים ובוחרים','שומעים מילה ובוחרים תמונה'],
 phon:['🔤','צלילים ch sh ph th','איזה צליל חסר במילה?'],
@@ -517,7 +517,7 @@ function flashHeard(kind,btn,text,reason){const w=F.list[F.i];btn.classList.remo
 function drawFlash(){const w=F.list[F.i];
  app.innerHTML=`<div class="bar"><button class="back" data-go="home">→ לתפריט</button><b>כרטיסיות מילים</b></div>
  <div class="chips">${[['all','כל המילים'],...Object.entries(CATS),['hard','⭐ מילים לחזרה']].map(([k,t])=>`<button class="chip${F.cat===k?' on':''}" data-cat="${k}">${t}</button>`).join('')}</div>
- <div class="flash"><div class="pic">${w.e}</div><div class="big en">${esc(w.en)}</div>${sayBtn(w.en)}
+ <div class="flash"><div class="big en" style="margin-top:14px">${esc(w.en)}</div>${sayBtn(w.en)}
  ${w.s?`<div style="margin-top:6px">הצליל: <b class="en">${w.s}</b> (${SND[w.s]})</div>`:''}
  <div class="he" id="fhe">${F.flip?`${esc(w.he)} ${heBtn(w.he)}`:`<button class="tap" data-flip>👆 מה הפירוש?</button>`}</div>
  ${micAvail()?`<div class="row"><button class="mic" data-fmic="en">🎤 קוראים את המילה</button><button class="mic" data-fmic="he" style="background:var(--purple);box-shadow:0 4px 0 #4d1fae">🎤 אומרים את הפירוש</button></div><div class="row" id="fheard"></div>`:noMicNote()}
