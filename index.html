@@ -313,18 +313,20 @@ let UTT=null,sayTimer=null; // keep a reference: Chrome drops utterances that ge
 const speakMsg=()=>{const f=document.getElementById('fb')||document.getElementById('heard');const m='🔇 לא הצלחתי להשמיע. בדקו שהרמקול לא מושתק (באייפון – מתג השקט בצד המכשיר) ושהווליום פתוח.';
  let n=document.getElementById('sndmsg');if(!n){n=document.createElement('div');n.id='sndmsg';n.className='fb no';n.style.marginTop='10px';(f?f.parentNode:app).insertBefore(n,f||app.firstChild)}n.textContent=m};
 const heVoice=()=>{loadV();const h=VOICES.filter(x=>/^(he|iw)/i.test(x.lang));return h.find(x=>x.localService)||h[0]||null};
-const webSay=(t,onFail,lang)=>{const he=lang==='he';if(!SS||!window.SpeechSynthesisUtterance){onFail&&onFail();return}
+const webSay=(t,onFail,lang,onEnd)=>{const he=lang==='he';if(!SS||!window.SpeechSynthesisUtterance){onFail&&onFail();return}
  try{clearTimeout(sayTimer);if(SS.speaking||SS.pending)SS.cancel();SS.resume();
   const u=new SpeechSynthesisUtterance(t);u.lang=he?'he-IL':'en-US';u.rate=he?.95:.8;u.volume=1;const v=he?heVoice():enVoice();if(v)u.voice=v;
-  let started=false;u.onstart=()=>{started=true;const n=document.getElementById('sndmsg');if(n)n.remove()};
+  let started=false;u.onend=()=>{if(started&&onEnd)onEnd()};u.onstart=()=>{started=true;const n=document.getElementById('sndmsg');if(n)n.remove()};
   u.onerror=e=>{if(!started&&e.error!=='interrupted'&&e.error!=='canceled'){started=true;onFail&&onFail()}};
   UTT=u;setTimeout(()=>{try{SS.speak(u)}catch(e){onFail&&onFail()}},60);
   sayTimer=setTimeout(()=>{if(!started&&!SS.speaking){started=true;onFail&&onFail()}},2500)}catch(e){onFail&&onFail()}};
-const claudeSay=(t,onFail,lang)=>{if(!T){onFail&&onFail();return}T.speak(t,{language:lang==='he'?'he':'en',rate:lang==='he'?1:.85}).catch(e=>{if(!e||e.code!=='viewer_stopped')onFail&&onFail()})};
+const claudeSay=(t,onFail,lang,onEnd)=>{if(!T){onFail&&onFail();return}T.speak(t,{language:lang==='he'?'he':'en',rate:lang==='he'?1:.85}).then(()=>{onEnd&&onEnd()}).catch(e=>{if(!e||e.code!=='viewer_stopped')onFail&&onFail()})};
 let SEQ=0;
-const say=(t,lang)=>{if(!t)return;const my=++SEQ;const fail=()=>{if(my===SEQ)speakMsg()};
- if(T)claudeSay(t,()=>{if(my===SEQ)webSay(t,fail,lang)},lang);  // inside Claude: Claude voice first, browser voice as backup
- else webSay(t,fail,lang)};
+const say=(t,lang,then)=>{if(!t)return;const my=++SEQ;const fail=()=>{if(my===SEQ)speakMsg()};const end=()=>{if(my===SEQ&&then)then()};
+ if(T)claudeSay(t,()=>{if(my===SEQ)webSay(t,fail,lang,end)},lang,end);  // inside Claude: Claude voice first, browser voice as backup
+ else webSay(t,fail,lang,end)};
+// spoken praise in Hebrew, then (optionally) the English word again
+const sayOK=after=>say('תשובה נכונה!','he',after?()=>say(after):null);
 const sayHe=t=>say(t.replace(/\s*\/\s*/g,' או ').replace(/[()]/g,''),'he');
 const heBtn=t=>`<button class="saybtn sm" data-sayhe="${esc(t)}" aria-label="השמעת הפירוש">🔊</button>`;
 // Hebrew answers: accept every form of the meaning, plus common spoken variants
@@ -368,7 +370,7 @@ const micErr=r=>/not.?allowed|not_granted|denied|service/i.test(r||'')?'🎙️ 
 const stopListen=()=>{try{if(D)D.stop();if(rec)rec.stop()}catch(e){}};
 
 const burst=()=>{const b=document.getElementById('burst');b.innerHTML=Array.from({length:22},()=>`<span style="left:${Math.random()*100}%;animation-delay:${Math.random()*.6}s">${pick(['⭐','🎉','✨','🌟','🎈'])}</span>`).join('');setTimeout(()=>b.innerHTML='',2400)};
-const PRAISE=['מעולה!','כל הכבוד!','Great job!','Super!','Excellent!','יופי!','Well done!'];
+const PRAISE=['תשובה נכונה!','מעולה!','כל הכבוד!','יופי!','נהדר!'];
 
 /* ---------- question generators ---------- */
 const single=W.filter(w=>!w.en.includes('/'));
@@ -449,16 +451,15 @@ function area(q){
  return`<div class="opts ${q.cls||''}">${q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o.h}</button>`).join('')}</div>${micAvail()&&q.opts.some(o=>o.lbl)?`<div class="row"><button class="mic" id="mic">🎤 או ענו בקול</button></div><div class="row" id="heard"></div>`:''}`}
 const micAvail=()=>!!(D||(REC&&!IN_FRAME));
 const noMicNote=()=>IN_FRAME&&!D?`<p class="note">🎤 בתוך Claude אין כאן זיהוי דיבור. כדי שהאפליקציה תבדוק אם אמרתם נכון, פתחו אותה ב-Chrome: <a href="https://henmess.github.io/English-Study/" target="_blank" rel="noopener">henmess.github.io/English-Study</a></p>`:'';
-const EPR=['Great job!','Excellent!','Well done!','Super!','Very good!'];
 const SUB=()=>Q.plan?Q.plan[Q.i]:Q.mode;
 const logIt=(e)=>{try{st.log.push({t:Date.now(),...e});if(st.log.length>3000)st.log=st.log.slice(-3000)}catch(x){}};
 function finish(ok,msg){cur.done=true;
  logIt({m:SUB(),x:Q.mode==='exam'?1:0,k:cur.lab||cur.key,ok:ok?1:0,a:cur.said||cur.typed||cur.pick||'',v:cur.voice?1:0,sm:cur.selfm?1:0});
  if(ok){Q.ok++;st.stars++;if(st.miss[cur.key])st.miss[cur.key]--;yay()}else{st.miss[cur.key]=(st.miss[cur.key]||0)+1;nope()}
  save();const fb=document.getElementById('fb');fb.className='fb '+(ok?'ok':'no');
- fb.innerHTML=`<div style="font-size:24px;font-weight:800">${ok?'⭐ <bdi>'+pick(PRAISE)+'</bdi>':'לא נורא! 💪'}</div>${msg||''}<div>${cur.show?(ok?'':'התשובה הנכונה: ')+cur.show:''}</div>
+ fb.innerHTML=`<div style="font-size:24px;font-weight:800">${ok?'⭐ '+pick(PRAISE):'לא נורא! 💪'}</div>${msg||''}<div>${cur.show?(ok?'':'התשובה הנכונה: ')+cur.show:''}</div>
  <button class="main-btn" id="next">${Q.i+1>=Q.n?'לתוצאות 🏁':'הבא ←'}</button>`;
- Q.i++;{let sp=cur.after||'';if(ok&&(cur.voice||cur.type==='speak'))sp=pick(EPR)+(sp?' '+sp:'');else if(!ok&&cur.type==='speak'){if(cur.lang==='he'){sayHe(cur.word.he);sp=''}else sp=cur.target||cur.model||''}if(sp)say(sp)}document.getElementById('next').focus({preventScroll:true});
+ Q.i++;{let sp=cur.after||'';if(ok&&(cur.voice||cur.type==='speak')){sayOK(sp);sp=''}else if(!ok&&cur.type==='speak'){if(cur.lang==='he'){sayHe(cur.word.he);sp=''}else sp=cur.target||cur.model||''}if(sp)say(sp)}document.getElementById('next').focus({preventScroll:true});
  fb.scrollIntoView({behavior:'smooth',block:'nearest'})}
 function choose(k){if(!cur||cur.done)return;const o=cur.opts[k];if(!cur.said){const bt=document.querySelectorAll('.opt')[k];cur.pick=o.lbl||(bt?bt.textContent.trim():'')}
  document.querySelectorAll('.opt').forEach((b,i)=>{if(cur.opts[i].ok)b.classList.add('ok');else if(i===k)b.classList.add('no')});
@@ -505,7 +506,7 @@ function flashHeard(kind,btn,text,reason){const w=F.list[F.i];btn.classList.remo
  const first=text.split(' | ')[0];const ok=kind==='he'?text.split(' | ').some(x=>heMatch(w,x)):sayOk(w.en,text);
  logIt({m:kind==='he'?'mean':'say',k:w.en,ok:ok?1:0,a:first,v:1});if(ok){st.stars++;yay()}else nope();save();
  h.innerHTML=`<span class="fb ${ok?'ok':'no'}" style="display:inline-block">${ok?'⭐ נכון! ':'כמעט… '}שמעתי: <b${kind==='he'?'':' class="en"'}>${esc(first)}</b>${ok?'':' – נסו שוב 🔁'}</span>`;
- if(kind==='he'){F.flip=true;document.getElementById('fhe').innerHTML=`${esc(w.he)} ${heBtn(w.he)}`;if(ok)say(pick(EPR));else sayHe(w.he)}else if(ok)say(pick(EPR));else say(w.en)}
+ if(kind==='he'){F.flip=true;document.getElementById('fhe').innerHTML=`${esc(w.he)} ${heBtn(w.he)}`;if(ok)sayOK();else sayHe(w.he)}else if(ok)sayOK();else say(w.en)}
 function drawFlash(){const w=F.list[F.i];
  app.innerHTML=`<div class="bar"><button class="back" data-go="home">→ לתפריט</button><b>כרטיסיות מילים</b></div>
  <div class="chips">${[['all','כל המילים'],...Object.entries(CATS),['hard','⭐ מילים לחזרה']].map(([k,t])=>`<button class="chip${F.cat===k?' on':''}" data-cat="${k}">${t}</button>`).join('')}</div>
