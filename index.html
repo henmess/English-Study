@@ -283,7 +283,7 @@ mean:['🔁','אומרים את הפירוש','רואים מילה באנגלי�
 talk:['🎤','עונים בעל פה','עונים על שאלות היכרות'],
 exam:['🏆','מבחן לדוגמה','15 שאלות מכל הנושאים'],
 parent:['👪','אזור הורים','מעקב: מה תרגל, מה ענה ומה צריך חיזוק']};
-const SECS=[['מתחילים כאן: לומדים מילים','#1f4fd1',['flash','he','en']],['1. הבנת הנשמע','#7a3cf0',['listen','hear']],['2. פונטיקה וצלילים','#e83e8c',['phon']],['3. אוצר מילים','#0f9db3',['spell','sent','qa']],['4. הבנת הנקרא','#ff8a1f',['pic','people']],['5. כתיבה','#1fae68',['me']],['לסיום','#c99500',['exam']],['בעל פה','#ff5d5d',['say','mean','talk']],['להורים','#4a5470',['parent']]];
+const SECS=[['מתחילים כאן: לומדים מילים','#1f4fd1',['flash','he','en']],['1. הבנת הנשמע','#7a3cf0',['listen','hear']],['2. פונטיקה וצלילים','#e83e8c',['phon']],['3. אוצר מילים','#0f9db3',['spell','sent','qa']],['4. הבנת הנקרא','#ff8a1f',['pic','people']],['5. כתיבה','#1fae68',['me']],['לסיום','#c99500',['exam']],['להורים','#4a5470',['parent']]];
 const COL={};SECS.forEach(s=>s[2].forEach(id=>COL[id]=s[1]));
 
 /* ---------- helpers ---------- */
@@ -550,12 +550,12 @@ function me(){
  <div class="form">${ME.map(([k,e,h,ph])=>`<div class="fld"><label for="f-${k}">${esc(h)} – ${en(e)}</label>${k==='age'?`<select id="f-${k}" data-me="${k}"><option value="">—</option>${[8,9,10,11,12].map(n=>`<option value="${n}"${st.me.age==n?' selected':''}>${n} – ${NUM[n]}</option>`).join('')}</select>`:`<input id="f-${k}" data-me="${k}" value="${esc(st.me[k]||'')}" placeholder="${esc(ph)}" autocomplete="off">`}
  <div class="warn" id="w-${k}"></div>${HELP[k]?`<div class="chips">${HELP[k].map(v=>`<button class="chip en" data-fill="${k}|${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}</div>`).join('')}</div>
  <h2 class="sec"><i style="background:var(--green)"></i>About me</h2><div class="about" id="about"></div>
- <div class="row"><button class="main-btn" data-readme>🔊 הקריאו לי</button><button class="alt-btn" data-start="talk">🎤 לתרגל שאלות בעל פה</button></div>`;aboutMe()}
+ <div class="row"><button class="main-btn" data-readme>🔊 הקריאו לי</button></div>`;aboutMe()}
 function aboutMe(){const lines=ME.filter(m=>st.me[m[0]]).map(m=>m[4](st.me[m[0]]));const a=document.getElementById('about');
  if(a)a.innerHTML=lines.length?lines.map(esc).join('<br>'):'<span style="opacity:.6">Fill in the card…</span>';return lines.join(' ')}
 
 /* ---------- parent area ---------- */
-const TOP=[['הבנת הנשמע',['listen','hear']],['צלילים (פונטיקה)',['phon']],['אוצר מילים',['flash','he','en','spell','sent','qa','match']],['הבנת הנקרא',['pic','people']],['בעל פה',['say','mean','talk']]];
+const TOP=[['הבנת הנשמע',['listen','hear']],['צלילים (פונטיקה)',['phon']],['אוצר מילים',['flash','he','en','spell','sent','qa','match']],['הבנת הנקרא',['pic','people']],['קריאה ופירוש בקול (כרטיסיות)',['say','mean','talk']]];
 let PR='week';
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const fmtT=t=>{const d=new Date(t),now=new Date();const hm=d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});return dayKey(t)===dayKey(now)?'היום '+hm:d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+hm};
