@@ -302,7 +302,7 @@ save();
 let AC=null;
 const tone=(fs,type='sine')=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();let t=AC.currentTime;fs.forEach(f=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.2);t+=.11})}catch(e){}};
 const yay=()=>tone([660,880,1100]),nope=()=>tone([220,180],'triangle');
-let T=null,D=null,heardCb=null,heardBuf='';
+let T=null,D=null,heardCb=null,heardBuf='',heardPart='';
 const SS=window.speechSynthesis||null;
 let VOICES=[];const loadV=()=>{try{VOICES=SS.getVoices()||[]}catch(e){}};
 if(SS){loadV();try{SS.addEventListener('voiceschanged',loadV)}catch(e){SS.onvoiceschanged=loadV}}
@@ -335,18 +335,36 @@ const heMatch=(w,text)=>{const said=' '+heN(text)+' ';return heAlts(w).some(a=>s
 if(window.claude&&claude.use){
  claude.use('tts').then(t=>{T=t}).catch(()=>{});
  claude.use('dictation').then(d=>{if(!d)return;D=d;
-  d.onFinal(({text})=>{heardBuf+=' '+text;d.stop().catch(()=>{})});
-  d.onState(({state})=>{if(state==='idle'&&heardCb){const c=heardCb;heardCb=null;c(heardBuf.trim()||null)}});
+  d.onPartial(({text})=>{heardPart=text||''});
+  d.onFinal(({text})=>{heardBuf+=' '+text;heardPart='';d.stop().catch(()=>{})});
+  // the last words can arrive just after "idle": wait a moment, and fall back to the live guess
+  d.onState(({state,reason})=>{if(state==='idle'&&heardCb){const c=heardCb;heardCb=null;setTimeout(()=>{const t=(heardBuf.trim()||heardPart.trim());c(t||null,t?'':reason)},350)}});
+  // the microphone became available after the screen was drawn: show its buttons now
+  try{if(document.querySelector('.flash'))drawFlash();else if(cur&&!cur.done&&cur.type){const ar=document.getElementById('area');if(ar)ar.innerHTML=area(cur)}}catch(e){}
  }).catch(()=>{});
 }
 const REC=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null;
+let IN_FRAME=true;try{IN_FRAME=window.self!==window.top}catch(e){}
+let recTimer=null;
 const listen=(done,lang)=>{ // call straight from a click
- if(D){heardBuf='';heardCb=done;D.start().catch(()=>{if(heardCb){heardCb=null;done(null)}});return true}
- if(REC){try{rec=new REC();rec.lang=lang==='he'?'he-IL':'en-US';rec.maxAlternatives=5;rec.interimResults=false;let got=false;
-  rec.onresult=e=>{got=true;done([...e.results[0]].map(a=>a.transcript).join(' | '))};
-  rec.onerror=()=>{if(!got){got=true;done(null)}};rec.onend=()=>{if(!got){got=true;done(null)}};rec.start();return true}catch(e){return false}}
+ if(D){heardBuf='';heardPart='';heardCb=done;D.start().catch(e=>{if(heardCb){heardCb=null;done(null,(e&&e.code)||'error')}});return true}
+ if(REC){try{rec=new REC();rec.lang=lang==='he'?'he-IL':'en-US';rec.maxAlternatives=5;rec.interimResults=true;rec.continuous=false;
+  let fin=[],part='',err='',ended=false;
+  rec.onresult=e=>{part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin.push([...r].map(a=>a.transcript).join(' | '));else part=r[0].transcript}};
+  rec.onerror=e=>{err=e.error||'error'};
+  rec.onend=()=>{if(ended)return;ended=true;clearTimeout(recTimer);const t=(fin.join(' | ')||part).trim();done(t||null,t?'':(err||'no-speech'))};
+  rec.start();clearTimeout(recTimer);recTimer=setTimeout(()=>{try{rec.stop()}catch(e){}},8000);return true}catch(e){return false}}
  return false};
+// words the recognizer often hears as a sound-alike
+const HOM={see:['sea','c'],write:['right','rite'],read:['red','reed'],meet:['meat'],new:['knew'],week:['weak'],board:['bored'],'thank you':['thanks','thank'],eraser:['a razor','racer'],ruler:['rule'],pupil:['pupils'],she:['shi','shea'],fly:['flies'],cat:['kat','kit'],pen:['pan'],chair:['share','cher'],cheese:['cheez','chees'],sheep:['ship'],bath:['buff','bat'],photo:['foto'],dog:['doug']};
+const sayOk=(target,text)=>{const said=' '+norm(String(text).replace(/\|/g,' '))+' ';
+ const opts=[...alts(target),...(HOM[target]||[])];if(opts.some(t=>said.includes(' '+t+' ')||said.includes(t)&&t.length>3))return true;
+ const words=norm(target).split(' ');if(words.length<3)return false;const hit=words.filter(x=>said.includes(' '+x+' ')).length;return hit/words.length>=.75};
+const micErr=r=>/not.?allowed|not_granted|denied|service/i.test(r||'')?'🎙️ אין גישה למיקרופון. אשרו גישה למיקרופון בדפדפן (בסמל המנעול ליד הכתובת) ונסו שוב.'
+ :/audio/i.test(r||'')?'🎙️ לא נמצא מיקרופון במכשיר.'
+ :/network/i.test(r||'')?'📶 זיהוי הדיבור צריך חיבור לאינטרנט.'
+ :'🙉 לא שמעתי. לחצו, חכו שהכפתור יתחיל להבהב, ואז אמרו את המילה בקול ברור וקרוב למכשיר.';
 const stopListen=()=>{try{if(D)D.stop();if(rec)rec.stop()}catch(e){}};
 
 const burst=()=>{const b=document.getElementById('burst');b.innerHTML=Array.from({length:22},()=>`<span style="left:${Math.random()*100}%;animation-delay:${Math.random()*.6}s">${pick(['⭐','🎉','✨','🌟','🎈'])}</span>`).join('');setTimeout(()=>b.innerHTML='',2400)};
@@ -427,9 +445,10 @@ function area(q){
  <div class="row"><button type="button" class="alt-btn" data-hint>💡 רמז</button></div>`;
  if(q.type==='speak')return`<div class="row">${micAvail()?`<button class="mic" id="mic">🎤 לחצו ודברו</button>`:''}<button class="alt-btn" data-model>🔊 איך אומרים?</button></div>
  <div class="row" id="heard"></div><div class="row"><button class="alt-btn" data-self="1">👍 ${q.talk?'עניתי':q.lang==='he'?'אמרתי נכון':'קראתי נכון'}</button><button class="alt-btn" data-self="0">🔁 עוד לא, צריך תרגול</button></div>
- ${micAvail()?'':'<p class="note">אמרו בקול, ואז סמנו בעצמכם (או שמבוגר יבדוק).</p>'}`;
+ ${micAvail()?'':'<p class="note">אמרו בקול, ואז סמנו בעצמכם (או שמבוגר יבדוק).</p>'+noMicNote()}`;
  return`<div class="opts ${q.cls||''}">${q.opts.map((o,k)=>`<button class="opt" data-k="${k}">${o.h}</button>`).join('')}</div>${micAvail()&&q.opts.some(o=>o.lbl)?`<div class="row"><button class="mic" id="mic">🎤 או ענו בקול</button></div><div class="row" id="heard"></div>`:''}`}
-const micAvail=()=>!!(D||REC);
+const micAvail=()=>!!(D||(REC&&!IN_FRAME));
+const noMicNote=()=>IN_FRAME&&!D?`<p class="note">🎤 בתוך Claude אין כאן זיהוי דיבור. כדי שהאפליקציה תבדוק אם אמרתם נכון, פתחו אותה ב-Chrome: <a href="https://henmess.github.io/English-Study/" target="_blank" rel="noopener">henmess.github.io/English-Study</a></p>`:'';
 const EPR=['Great job!','Excellent!','Well done!','Super!','Very good!'];
 const SUB=()=>Q.plan?Q.plan[Q.i]:Q.mode;
 const logIt=(e)=>{try{st.log.push({t:Date.now(),...e});if(st.log.length>3000)st.log=st.log.slice(-3000)}catch(x){}};
@@ -452,16 +471,16 @@ function check(){if(!cur||cur.done)return;const v=norm(document.getElementById('
  finish(false)}
 function hint(){if(!cur||cur.done)return;cur.hl=(cur.hl||0)+1;const h=cur.hint,n=Math.min(h.length,cur.hl*Math.max(1,Math.ceil(h.length/4)));
  const fb=document.getElementById('fb');fb.className='fb no';fb.innerHTML=`רמז: ${en(h.slice(0,n)+h.slice(n).replace(/[a-z]/gi,'_ '))}`}
-function heard(text){const m=document.getElementById('mic');if(m){m.classList.remove('live');m.textContent=cur&&cur.type!=='speak'?'🎤 או ענו בקול':'🎤 לחצו ודברו'}
+function heard(text,reason){const m=document.getElementById('mic');if(m){m.classList.remove('live');m.textContent=cur&&cur.type!=='speak'?'🎤 או ענו בקול':'🎤 לחצו ודברו'}
  const h=document.getElementById('heard');if(!h||!cur||cur.done)return;
- if(cur.type!=='speak'){if(!text){h.innerHTML='<span>לא שמעתי 🙉 נסו שוב</span>';return}
+ if(cur.type!=='speak'){if(!text){h.innerHTML=`<span>${micErr(reason)}</span>`;return}
   const said=' '+norm(text)+' ',shown=text.split(' | ')[0];let best=-1,len=0;
   cur.opts.forEach((o,i)=>{if(!o.lbl)return;alts(o.lbl).forEach(t=>{if(t&&said.includes(' '+t+' ')&&t.length>len){best=i;len=t.length}})});
   if(best<0){h.innerHTML=`<span>שמעתי: ${en(shown)} – זו לא אחת התשובות, נסו שוב 🔁</span>`;return}
   cur.said=shown;cur.voice=1;h.innerHTML=`<span>שמעתי: ${en(shown)}</span>`;return choose(best)}
- if(!text){h.innerHTML='<span>לא שמעתי 🙉 נסו שוב, או סמנו בעצמכם</span>';return}
+ if(!text){h.innerHTML=`<span>${micErr(reason)} אפשר גם לסמן בעצמכם.</span>`;return}
  const said=norm(text),shown=esc(text.split(' | ')[0]),ex=x=>cur.lang==='he'?`<b>${x}</b>`:`<span class="en">${x}</span>`;cur.said=text.split(' | ')[0];
- const ok=cur.lang==='he'?text.split(' | ').some(x=>heMatch(cur.word,x)):cur.talk?said.split(' ').length>=2:alts(cur.target).some(t=>said.includes(t));
+ const ok=cur.lang==='he'?text.split(' | ').some(x=>heMatch(cur.word,x)):cur.talk?said.split(' ').length>=2:sayOk(cur.target,text);
  if(ok){cur.voice=1;return finish(true,`<div>שמעתי: ${ex(shown)}</div>`)}
  cur.tries++;h.innerHTML=`<span>שמעתי: ${ex(shown)} – נסו שוב! 🔁</span>`}
 
@@ -481,9 +500,9 @@ let F={cat:'all',i:0,flip:false,list:[]};
 function flash(cat){if(cat)F.cat=cat;
  const all=[...W,...PH];F.list=F.cat==='all'?W:F.cat==='hard'?all.filter(w=>st.miss[w.en]>0):all.filter(w=>w.cat===F.cat);
  if(!F.list.length)F.list=W,F.cat='all';F.i=Math.min(F.i,F.list.length-1);drawFlash()}
-function flashHeard(kind,btn,text){const w=F.list[F.i];btn.classList.remove('live');btn.textContent=kind==='he'?'🎤 אומרים את הפירוש':'🎤 קוראים את המילה';
- const h=document.getElementById('fheard');if(!h)return;if(!text){h.innerHTML='<span>לא שמעתי 🙉 נסו שוב</span>';return}
- const first=text.split(' | ')[0];const ok=kind==='he'?text.split(' | ').some(x=>heMatch(w,x)):alts(w.en).some(t=>norm(text).includes(t));
+function flashHeard(kind,btn,text,reason){const w=F.list[F.i];btn.classList.remove('live');btn.textContent=kind==='he'?'🎤 אומרים את הפירוש':'🎤 קוראים את המילה';
+ const h=document.getElementById('fheard');if(!h)return;if(!text){h.innerHTML=`<span>${micErr(reason)}</span>`;return}
+ const first=text.split(' | ')[0];const ok=kind==='he'?text.split(' | ').some(x=>heMatch(w,x)):sayOk(w.en,text);
  logIt({m:kind==='he'?'mean':'say',k:w.en,ok:ok?1:0,a:first,v:1});if(ok){st.stars++;yay()}else nope();save();
  h.innerHTML=`<span class="fb ${ok?'ok':'no'}" style="display:inline-block">${ok?'⭐ נכון! ':'כמעט… '}שמעתי: <b${kind==='he'?'':' class="en"'}>${esc(first)}</b>${ok?'':' – נסו שוב 🔁'}</span>`;
  if(kind==='he'){F.flip=true;document.getElementById('fhe').innerHTML=`${esc(w.he)} ${heBtn(w.he)}`;if(ok)say(pick(EPR));else sayHe(w.he)}else if(ok)say(pick(EPR));else say(w.en)}
@@ -493,7 +512,7 @@ function drawFlash(){const w=F.list[F.i];
  <div class="flash"><div class="pic">${w.e}</div><div class="big en">${esc(w.en)}</div>${sayBtn(w.en)}
  ${w.s?`<div style="margin-top:6px">הצליל: <b class="en">${w.s}</b> (${SND[w.s]})</div>`:''}
  <div class="he" id="fhe">${F.flip?`${esc(w.he)} ${heBtn(w.he)}`:`<button class="tap" data-flip>👆 מה הפירוש?</button>`}</div>
- ${micAvail()?`<div class="row"><button class="mic" data-fmic="en">🎤 קוראים את המילה</button><button class="mic" data-fmic="he" style="background:var(--purple);box-shadow:0 4px 0 #4d1fae">🎤 אומרים את הפירוש</button></div><div class="row" id="fheard"></div>`:''}
+ ${micAvail()?`<div class="row"><button class="mic" data-fmic="en">🎤 קוראים את המילה</button><button class="mic" data-fmic="he" style="background:var(--purple);box-shadow:0 4px 0 #4d1fae">🎤 אומרים את הפירוש</button></div><div class="row" id="fheard"></div>`:noMicNote()}
  <div class="row"><button class="alt-btn" data-fl="-1">→ הקודם</button><b>${F.i+1} / ${F.list.length}</b><button class="main-btn" style="margin:0" data-fl="1">הבא ←</button></div>
  <div class="row"><button class="alt-btn" data-shuf>🔀 ערבוב</button></div></div>`}
 
@@ -586,7 +605,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.id==='mic'){if(t.classList.contains('live')){stopListen();return}if(listen(heard,cur&&cur.lang)){t.classList.add('live');t.textContent='👂 מקשיב… (לחצו לסיום)'}return}
  if(d.cat){F.cat=d.cat;F.i=0;F.flip=false;flash();return}
  if(d.flip!=null){F.flip=true;drawFlash();sayHe(F.list[F.i].he);return}
- if(d.fmic){const k=d.fmic;if(t.classList.contains('live')){stopListen();return}if(listen(x=>flashHeard(k,t,x),k)){t.classList.add('live');t.textContent='👂 מקשיב… (לחצו לסיום)'}return}
+ if(d.fmic){const k=d.fmic;if(t.classList.contains('live')){stopListen();return}if(listen((x,r)=>flashHeard(k,t,x,r),k)){t.classList.add('live');t.textContent='👂 מקשיב… (לחצו לסיום)'}return}
  if(d.fl){F.i=(F.i+ +d.fl+F.list.length)%F.list.length;F.flip=false;drawFlash();say(F.list[F.i].en);return}
  if(d.shuf!=null){F.list=shuffle(F.list);F.i=0;F.flip=false;drawFlash();return}
  if(d.mk){match(d.mk);return}
